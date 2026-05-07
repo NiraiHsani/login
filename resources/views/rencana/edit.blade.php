@@ -1,0 +1,368 @@
+{{-- fmt: off --}}
+{{-- atau --}}
+{{-- @php /* prettier-ignore */ @endphp --}}
+
+@extends('layouts.app')
+
+@section('content')
+    <div class="card">
+        <div class="title">✏️ Edit Rencana Kebutuhan</div>
+        <a href="{{ route('rencana.index') }}" class="btn"> ← Kembali ke Data Rencana</a>
+        <br><br>
+
+        <form action="{{ route('rencana.update', $rencana->rencana_id) }}" method="POST">
+            @csrf
+            @method('PUT')
+
+            <!-- ========== HEADER: Info Rencana + No. Nota ========== -->
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">📅 Tanggal Mulai</label>
+                    <input type="date" name="tanggal_mulai" class="form-control form-control-lg"
+                        value="{{ $rencana->tanggal_mulai }}" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">📅 Tanggal Selesai</label>
+                    <input type="date" name="tanggal_selesai" class="form-control form-control-lg"
+                        value="{{ $rencana->tanggal_selesai }}" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">🍽️ Jumlah Porsi</label>
+                    <input type="number" name="jumlah_porsi" class="form-control form-control-lg"
+                        value="{{ $rencana->jumlah_porsi }}" min="1" required>
+                </div>
+            </div>
+
+            <!-- No. Nota (Readonly - Info Saja) -->
+            @if($rencana->no_nota)
+                <div class="mt-3">
+                    <label class="form-label text-muted">🧾 No. Nota (Referensi)</label>
+                    <input type="text" class="form-control" value="{{ $rencana->no_nota }}" readonly
+                        style="background:#f8f9fa; font-weight:bold;">
+                    <small class="text-muted">No. nota auto-generate, tidak dapat diubah</small>
+                </div>
+            @endif
+
+            <!-- ========== DETAIL: Tabel Edit Bahan ========== -->
+            <div class="table-responsive mt-4">
+                <table class="table table-bordered align-middle" id="table-detail">
+                    <thead class="table-light">
+                        <tr>
+                            <th width="25%">📦 Bahan</th>
+                            <th width="20%">🏪 Supplier</th>
+                            <th width="10%">🔢 Jumlah</th>
+                            <th width="15%">⚖️ Satuan</th>
+                            <th width="15%">💰 Harga/Satuan</th>
+                            <th width="10%">🧮 Subtotal</th>
+                            <th width="5%">🗑️</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- LOOP DATA YANG SUDAH ADA -->
+                        @foreach($rencana->details as $i => $d)
+                            <tr>
+                                <!-- Kolom Bahan: SEARCHABLE dengan Datalist -->
+                                <td>
+                                    <input type="text" name="detail[{{ $i }}][bahan_nama]"
+                                        class="form-control form-control-sm bahan-search" list="bahan-list-{{ $i }}"
+                                        placeholder="Ketik nama bahan..." autocomplete="off" data-index="{{ $i }}"
+                                        value="{{ $d->bahan->nama_bahan ?? '' }}" onchange="pilihBahanDariDatalist(this)">
+
+                                    <input type="hidden" name="detail[{{ $i }}][bahan]" class="bahan-id-hidden"
+                                        value="{{ $d->master_bahan_id }}">
+
+                                    <datalist id="bahan-list-{{ $i }}">
+                                        @foreach($bahan as $b)
+                                            <option value="{{ $b->nama_bahan }}" data-id="{{ $b->master_bahan_id }}"
+                                                data-satuan-hint="{{ $b->satuan->nama_satuan ?? '' }}">
+                                        @endforeach
+                                    </datalist>
+
+                                    <small class="text-muted satuan-hint">
+                                        💡 Satuan saran: <span>{{ $d->bahan->satuan->nama_satuan ?? '-' }}</span>
+                                    </small>
+                                </td>
+
+                                <!-- Kolom Supplier -->
+                                <td>
+                                    <select name="detail[{{ $i }}][supplier]" class="form-select form-select-sm" required>
+                                        <option value="">- Pilih Supplier -</option>
+                                        @foreach($supplier as $s)
+                                            <option value="{{ $s->supplier_id }}" {{ $s->supplier_id == $d->supplier_id ? 'selected' : '' }}>
+                                                {{ $s->nama_supplier }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </td>
+
+                                <!-- Kolom Jumlah -->
+                                <td>
+                                    <input type="number" step="0.01" name="detail[{{ $i }}][qty]"
+                                        class="form-control form-control-sm" value="{{ $d->jumlah_rencana }}" min="0.01"
+                                        oninput="hitungSubtotal(this.closest('tr'))" required>
+                                </td>
+
+                                <!-- Kolom Satuan -->
+                                <td>
+                                    <select name="detail[{{ $i }}][satuan_id]" class="form-select form-select-sm satuan-select"
+                                        required>
+                                        <option value="">- Pilih -</option>
+                                        @foreach($satuan as $st)
+                                            <option value="{{ $st->satuan_id }}" {{ $st->satuan_id == $d->satuan_id ? 'selected' : '' }}>
+                                                {{ $st->nama_satuan }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </td>
+
+                                <!-- Kolom Harga: Format Rupiah -->
+                                <td>
+                                    <input type="text" name="detail[{{ $i }}][harga_display]"
+                                        class="form-control form-control-sm harga-input" placeholder="80.000"
+                                        value="{{ number_format($d->harga, 0, ',', '.') }}" oninput="formatRupiah(this)"
+                                        required>
+
+                                    <input type="hidden" name="detail[{{ $i }}][harga]" class="harga-clean"
+                                        value="{{ $d->harga }}">
+                                </td>
+
+                                <!-- Kolom Subtotal -->
+                                <td>
+                                    <input type="text" class="subtotal form-control form-control-sm" readonly
+                                        value="Rp {{ number_format($d->subtotal, 0, ',', '.') }}">
+                                </td>
+
+                                <!-- Kolom Hapus -->
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-danger btn-sm" onclick="hapusBaris(this)"
+                                        title="Hapus baris">🗑️</button>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- ========== TOTAL & AKSI ========== -->
+            <div class="d-flex justify-content-between align-items-center mt-3">
+                <div>
+                    <label class="fw-semibold">💵 Total Rencana:</label>
+                    <input type="text" id="grand_total" class="form-control d-inline-block w-auto" readonly
+                        style="font-weight: bold; font-size: 1.2rem;">
+                </div>
+                <button type="button" class="btn btn-outline-primary" onclick="tambahBaris()">
+                    ➕ Tambah Bahan Lain
+                </button>
+            </div>
+
+            <!-- ========== TOMBOL AKSI: Simpan & Batal ========== -->
+            <div class="d-flex flex-column flex-sm-row gap-3 justify-content-end pt-4 border-top mt-4">
+
+                <!--  TOMBOL BATAL -->
+                <!-- 
+            Fungsi: Mengembalikan user ke halaman index TANPA menyimpan perubahan.
+            - type="button": Agar tidak trigger submit form (berbeda dengan type="submit")
+            - onclick="konfirmasiBatal()": Memunculkan popup konfirmasi sebelum redirect
+            - btn-outline-secondary: Warna abu-abu, artinya "aksi sekunder/berhenti"
+            - btn-lg: Ukuran besar, mudah diklik di HP/touchscreen
+        -->
+                <button type="button" class="btn btn-outline-secondary btn-lg px-5" onclick="konfirmasiBatal()">
+                    ❌ Batal
+                </button>
+
+                <!--  TOMBOL UPDATE/SIMPAN -->
+                <!-- 
+            Fungsi: Menyimpan semua perubahan ke database.
+            - type="submit": Trigger action form ke server (POST/PUT)
+            - btn-success: Warna hijau, artinya "aksi utama/positif"
+            - btn-lg: Ukuran besar, konsisten dengan tombol Batal
+        -->
+                <button type="submit" class="btn btn-success btn-lg px-5">
+                    💾 Update Rencana
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- ========== JAVASCRIPT ========== -->
+    <script>
+        // Counter untuk baris baru (mulai dari jumlah detail yang sudah ada)
+        let index = {{ count($rencana->details) }};
+
+        /**
+         * FORMAT RUPIAH: Sama seperti create
+         */
+        function formatRupiah(input) {
+            let raw = input.value.replace(/\D/g, '');
+            let formatted = raw ? new Intl.NumberFormat('id-ID').format(raw) : '';
+            input.value = formatted;
+
+            let hidden = input.closest('td').querySelector('.harga-clean');
+            if (hidden) hidden.value = raw;
+
+            hitungSubtotal(input.closest('tr'));
+        }
+
+        /**
+         * SAAT BAHAN DIPILIH: Update hidden ID + hint satuan
+         */
+        function pilihBahanDariDatalist(input) {
+            let index = input.getAttribute('data-index');
+            let value = input.value;
+            let datalist = document.getElementById('bahan-list-' + index);
+
+            let options = datalist.querySelectorAll('option');
+            let selectedOption = null;
+
+            options.forEach(opt => {
+                if (opt.value.toLowerCase() === value.toLowerCase()) {
+                    selectedOption = opt;
+                }
+            });
+
+            if (selectedOption) {
+                let idHidden = input.closest('td').querySelector('.bahan-id-hidden');
+                if (idHidden) idHidden.value = selectedOption.getAttribute('data-id');
+
+                let hint = selectedOption.getAttribute('data-satuan-hint') || '-';
+                let hintEl = input.closest('td').querySelector('.satuan-hint span');
+                if (hintEl) hintEl.textContent = hint;
+            }
+        }
+
+        /**
+         * HITUNG SUBTOTAL
+         */
+        function hitungSubtotal(row) {
+            let qty = parseFloat(row.querySelector('input[name*="[qty]"]').value) || 0;
+            let hargaRaw = row.querySelector('.harga-clean')?.value || 0;
+            let harga = parseFloat(hargaRaw) || 0;
+
+            let subtotal = qty * harga;
+            row.querySelector('.subtotal').value = subtotal ? 'Rp ' + new Intl.NumberFormat('id-ID').format(subtotal) : 'Rp 0';
+
+            hitungTotal();
+        }
+
+        /**
+         * HITUNG GRAND TOTAL
+         */
+        function hitungTotal() {
+            let total = 0;
+            document.querySelectorAll('.subtotal').forEach(el => {
+                let val = el.value.replace(/\D/g, '');
+                total += parseFloat(val) || 0;
+            });
+            document.getElementById('grand_total').value = total ? new Intl.NumberFormat('id-ID').format(total) : '0';
+        }
+
+        /**
+         * HAPUS BARIS
+         */
+        function hapusBaris(btn) {
+            if (confirm('Hapus baris ini?')) {
+                btn.closest('tr').remove();
+                hitungTotal();
+            }
+        }
+
+        /**
+         * TAMBAH BARIS BARU
+         */
+        function tambahBaris() {
+            let table = document.querySelector("#table-detail tbody");
+
+            // Generate options
+            let datalistOptions = '';
+            @foreach($bahan as $b)
+                datalistOptions += `<option value="{{ $b->nama_bahan }}" 
+                        data-id="{{ $b->master_bahan_id }}"
+                        data-satuan-hint="{{ $b->satuan->nama_satuan ?? '' }}">`;
+            @endforeach
+
+            let optionsSupplier = '';
+            @foreach($supplier as $s)
+                optionsSupplier += `<option value="{{ $s->supplier_id }}">{{ $s->nama_supplier }}</option>`;
+            @endforeach
+
+            let optionsSatuan = '';
+            @foreach($satuan as $st)
+                optionsSatuan += `<option value="{{ $st->satuan_id }}">{{ $st->nama_satuan }}</option>`;
+            @endforeach
+
+            let row = `
+            <tr>
+                <td>
+                    <input type="text" 
+                           name="detail[${index}][bahan_nama]" 
+                           class="form-control form-control-sm bahan-search"
+                           list="bahan-list-${index}"
+                           placeholder="Ketik nama bahan..."
+                           autocomplete="off"
+                           data-index="${index}"
+                           onchange="pilihBahanDariDatalist(this)">
+                    <input type="hidden" name="detail[${index}][bahan]" class="bahan-id-hidden">
+                    <datalist id="bahan-list-${index}">${datalistOptions}</datalist>
+                    <small class="text-muted satuan-hint">💡 Satuan saran: <span>-</span></small>
+                </td>
+                <td>
+                    <select name="detail[${index}][supplier]" class="form-select form-select-sm" required>
+                        <option value="">- Pilih Supplier -</option>
+                        ${optionsSupplier}
+                    </select>
+                </td>
+                <td>
+                    <input type="number" step="0.01" name="detail[${index}][qty]" 
+                           class="form-control form-control-sm" placeholder="0.5" min="0.01"
+                           oninput="hitungSubtotal(this.closest('tr'))" required>
+                </td>
+                <td>
+                    <select name="detail[${index}][satuan_id]" class="form-select form-select-sm satuan-select" required>
+                        <option value="">- Pilih -</option>
+                        ${optionsSatuan}
+                    </select>
+                </td>
+                <td>
+                    <input type="text" name="detail[${index}][harga_display]" 
+                           class="form-control form-control-sm harga-input"
+                           placeholder="80.000" oninput="formatRupiah(this)" required>
+                    <input type="hidden" name="detail[${index}][harga]" class="harga-clean">
+                </td>
+                <td>
+                    <input type="text" class="subtotal form-control form-control-sm" readonly placeholder="Rp 0">
+                </td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-danger btn-sm" onclick="hapusBaris(this)">🗑️</button>
+                </td>
+            </tr>`;
+
+            table.insertAdjacentHTML('beforeend', row);
+            index++;
+        }
+
+        
+
+        // INIT: Hitung total saat load
+        document.addEventListener('DOMContentLoaded', function () {
+            hitungTotal();
+        });
+
+        /**
+ * ❌ FUNGSI KONFIRMASI BATAL
+ * 
+ * Tujuan: Mencegah user tidak sengaja klik "Batal" saat sedang edit.
+ * Cara kerja:
+ * 1. Muncul popup browser: "Yakin ingin batal? Perubahan belum disimpan."
+ * 2. Jika user klik "OK" → redirect ke halaman index (rencana.index)
+ * 3. Jika user klik "Cancel" → popup tutup, user tetap di form edit
+ */
+function konfirmasiBatal() {
+    // Confirm adalah fungsi bawaan browser untuk popup Yes/No
+    if (confirm('⚠️ Yakin ingin batal?\n\nPerubahan yang belum disimpan akan hilang.')) {
+        // Jika user klik "OK", arahkan ke halaman index rencana
+        window.location.href = "{{ route('rencana.index') }}";
+    }
+    // Jika user klik "Cancel", tidak ada yang terjadi (tetap di halaman ini)
+}
+    </script>
+@endsection

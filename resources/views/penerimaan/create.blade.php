@@ -1,0 +1,465 @@
+@extends('layouts.app')
+
+@section('content')
+<div class="container-fluid py-4">
+    <h3 class="fw-bold mb-4 text-center">📦 TABEL PENERIMAAN BARANG</h3>
+
+    @if(session('error'))
+        <div class="alert alert-danger rounded-3 py-3">
+            <strong>❌ ERROR:</strong> {{ session('error') }}
+        </div>
+    @endif
+
+    <form action="{{ route('penerimaan.store') }}" method="POST" enctype="multipart/form-data">
+        @csrf
+        @if($errors->any())
+            <div class="alert alert-danger alert-dismissible fade show rounded-3 py-3" role="alert">
+                <strong class="d-block mb-2 fs-5">⚠️ ADA KESALAHAN INPUT:</strong>
+                <ul class="mb-0 ps-3 fs-6">
+                    @foreach($errors->all() as $error)
+                        <li class="mb-1">{{ $error }}</li>
+                    @endforeach
+                </ul>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        @endif
+
+        <input type="hidden" name="rencana_id" value="{{ $rencana->rencana_id }}">
+        
+        <!-- HEADER -->
+        <div class="card mb-4 shadow-sm rounded-4 border-0">
+            <div class="card-body p-4">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="fw-bold fs-6 mb-2">📅 Tanggal Penerimaan</label>
+                        <input type="date" name="tanggal_penerimaan" class="form-control form-control-lg rounded-3"
+                            value="{{ date('Y-m-d') }}" required style="font-size: 1.1rem;">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="fw-bold fs-6 mb-2">🧾 Nomor Nota</label>
+                        <input type="text" value="{{ $rencana->no_nota ?? 'Belum ada' }}"
+                            class="form-control form-control-lg rounded-3" readonly
+                            style="background:#f8f9fa; font-weight:bold; font-size: 1.1rem;">
+                        <small class="text-muted">Auto dari rencana</small>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="fw-bold fs-6 mb-2">📷 Foto Nota</label>
+                        <input type="file" name="foto_nota" class="form-control form-control-lg rounded-3"
+                            accept="image/*" style="font-size: 1rem;">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TABEL -->
+        <div class="card shadow-sm rounded-4 border-0">
+            <div class="card-body p-4">
+                <div class="table-responsive">
+                    <table class="table table-bordered align-middle" id="tabel-penerimaan">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-center" style="width: 50px;">No</th>
+                                <th>Bahan</th>
+                                <th>Supplier</th>
+                                <th>Rencana</th>
+                                <th>Satuan</th>
+                                <th>Datang</th>
+                                <th>Baik</th>
+                                <th>Rusak</th>
+                                <th>Harga</th>
+                                <th>Foto Baik</th>
+                                <th>Foto Rusak</th>
+                                <th>Keterangan</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($rencanaDetails as $i => $d)
+                                <tr class="row-rencana" data-from-rencana="true">
+                                    <td class="text-center fw-bold">{{ $loop->iteration }}</td>
+                                    <td>
+                                        <strong>{{ $d['bahan_nama'] }}</strong>
+                                        <input type="hidden" name="detail[{{ $loop->index }}][master_bahan_id]"
+                                            value="{{ $d['master_bahan_id'] }}">
+                                        <input type="hidden" name="detail[{{ $loop->index }}][bahan_nama]"
+                                            value="{{ $d['bahan_nama'] }}">
+                                    </td>
+                                    <td>
+                                        {{ $d['supplier_nama'] }}
+                                        <input type="hidden" name="detail[{{ $loop->index }}][supplier_id]"
+                                            value="{{ $d['supplier_id'] }}">
+                                    </td>
+                                    <td class="text-center"><strong>{{ $d['jumlah_rencana'] }}</strong>
+                                        <input type="hidden" name="detail[{{ $loop->index }}][jumlah_rencana]"
+                                            value="{{ $d['jumlah_rencana'] }}">
+                                    </td>
+                                    <td class="text-center">
+                                        <strong class="satuan-text">{{ $d['satuan'] }}</strong>
+                                        <input type="hidden" name="detail[{{ $loop->index }}][satuan]"
+                                            value="{{ $d['satuan'] }}">
+                                    </td>
+                                    <td>
+                                        <input type="number" step="0.01"
+                                            name="detail[{{ $loop->index }}][jumlah_datang]"
+                                            class="form-control input-datang rounded-3"
+                                            data-role="datang" required style="font-size: 1.1rem;">
+                                    </td>
+                                    <td>
+                                        <input type="number" step="0.01" name="detail[{{ $loop->index }}][jumlah_baik]"
+                                            class="form-control input-baik rounded-3" data-role="baik"
+                                            required style="font-size: 1.1rem;">
+                                    </td>
+                                    <td>
+                                        <input type="number" step="0.01" name="detail[{{ $loop->index }}][jumlah_rusak]"
+                                            class="form-control input-rusak rounded-3" value="0"
+                                            data-role="rusak" style="font-size: 1.1rem;">
+                                    </td>
+                                    <td>
+                                        <input type="text" name="detail[{{ $loop->index }}][harga_satuan]"
+                                            value="{{ number_format($d['harga'], 0, ',', '.') }}"
+                                            class="form-control harga-input rounded-3"
+                                            data-raw="{{ $d['harga'] }}" style="font-size: 1.1rem;">
+                                    </td>
+                                    <td>
+                                        <input type="file" name="detail[{{ $loop->index }}][foto_baik]"
+                                            class="form-control rounded-3" accept="image/*">
+                                    </td>
+                                    <td>
+                                        <input type="file" name="detail[{{ $loop->index }}][foto_rusak]"
+                                            class="form-control rounded-3" accept="image/*">
+                                    </td>
+                                    <td>
+                                        <input type="text" name="detail[{{ $loop->index }}][keterangan]"
+                                            class="form-control rounded-3" style="font-size: 1.1rem;">
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-info fs-6 px-3 py-2">Dari Rencana</span>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- TOMBOL TAMBAH BARIS -->
+                <button type="button" class="btn btn-outline-primary btn-lg mt-3 rounded-3 w-100 py-3" id="add-row" style="font-size: 1.2rem; font-weight: bold;">
+                    ➕ TAMBAH BARIS BARU
+                </button>
+            </div>
+        </div>
+        
+        <div class="d-flex gap-3 mt-4">
+            <a href="{{ route('penerimaan.index') }}" class="btn btn-secondary btn-lg px-5 py-3 rounded-3" style="font-size: 1.2rem; font-weight: bold;">❌ BATAL</a>
+            <button type="submit" class="btn btn-success btn-lg px-5 py-3 rounded-3 flex-grow-1" style="font-size: 1.2rem; font-weight: bold;">💾 SIMPAN DATA</button>
+        </div>
+    </form>
+</div>
+@endsection
+
+
+
+<!-- MODAL TAMBAH BAHAN BARU -->
+<div class="modal fade" id="modalBahanBaru" tabindex="-1" aria-hidden="true" 
+     style="z-index: 99999;">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg"
+         style="pointer-events: auto;">
+        <div class="modal-content rounded-4 shadow-lg border-0"
+             style="background: white; z-index: 100000;">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold fs-4" id="modalBahanBaruLabel">➕ TAMBAH BAHAN BARU KE MASTER</h5>
+                <button type="button" class="btn-close fs-5" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body pt-0">
+                <p class="text-muted fs-6 mb-4">
+                    Tambah bahan yang belum ada di master data. Bahan ini akan otomatis tersedia untuk penerimaan ini.
+                </p>
+                <form id="formBahanBaru">
+                    @csrf
+                    <div class="mb-4">
+                        <label class="form-label fw-bold fs-6">Nama Bahan <span class="text-danger">*</span></label>
+                        <input type="text" id="newBahanNama" class="form-control form-control-lg rounded-3"
+                            placeholder="Contoh: Garam Halus" required style="font-size: 1.1rem;">
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold fs-6">Kategori</label>
+                            <select id="newBahanKategori" class="form-select form-select-lg rounded-3" style="font-size: 1.1rem;">
+                                <option value="sekali_pakai">Sekali Pakai</option>
+                                <option value="berulang">Berulang</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold fs-6">Jenis</label>
+                            <select id="newBahanJenis" class="form-select form-select-lg rounded-3" style="font-size: 1.1rem;">
+                                <option value="makanan">Makanan</option>
+                                <option value="operasional">Operasional</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-3 mt-1">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold fs-6">Lokasi Simpan</label>
+                            <select id="newBahanLokasi" class="form-select form-select-lg rounded-3" style="font-size: 1.1rem;">
+                                <option value="basah">Basah</option>
+                                <option value="kering">Kering</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold fs-6">Satuan <span class="text-danger">*</span></label>
+                            <select id="newBahanSatuan" class="form-select form-select-lg rounded-3" style="font-size: 1.1rem;">
+                                @foreach($satuan as $st)
+                                    <option value="{{ $st->satuan_id }}">{{ $st->nama_satuan }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-secondary btn-lg rounded-3 px-4 py-3" data-bs-dismiss="modal" style="font-size: 1.1rem; font-weight: bold;">BATAL</button>
+                <button type="button" class="btn btn-success btn-lg rounded-3 px-4 py-3" id="btnSimpanBahanBaru" style="font-size: 1.1rem; font-weight: bold;">💾 SIMPAN & PAKAI</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- DATALIST UNTUK BAHAN -->
+<datalist id="bahan-datalist">
+    @foreach($bahan as $b)
+        <option value="{{ $b->nama_bahan }}" 
+                data-id="{{ $b->master_bahan_id }}" 
+                data-satuan="{{ $b->satuan->nama_satuan ?? 'pcs' }}">
+    @endforeach
+</datalist>
+
+@section('scripts')
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    let supplierList = @json($supplier);
+    let bahanList = @json($bahan);
+    let satuanList = @json($satuan);
+    let index = {{ count($rencana->details) }};
+
+    // Build options
+    let supplierOptions = '<option value="">- Pilih -</option>' +
+        supplierList.map(s => `<option value="${s.supplier_id}">${s.nama_supplier}</option>`).join('');
+    let satuanOptions = '<option value="">- Pilih -</option>' +
+        satuanList.map(st => `<option value="${st.nama_satuan}" data-id="${st.satuan_id}">${st.nama_satuan}</option>`).join('');
+
+    // Format harga
+    document.querySelectorAll('.harga-input').forEach(input => {
+        let raw = input.dataset.raw || input.value.replace(/\D/g, '');
+        if (raw) input.value = new Intl.NumberFormat('id-ID').format(raw);
+    });
+
+
+    document.addEventListener('blur', function (e) {
+        if (e.target.classList.contains('harga-input')) {
+            let raw = e.target.value.replace(/\D/g, '');
+            e.target.value = raw ? new Intl.NumberFormat('id-ID').format(raw) : '';
+            e.target.dataset.raw = raw;
+        }
+    }, true);
+
+   // Sebelum submit: pastikan harga dikirim sebagai angka bersih
+    document.querySelector('form').addEventListener('submit', function (e) {
+        document.querySelectorAll('.harga-input').forEach(input => {
+            // Prioritaskan dataset.raw, fallback ke parsing value
+            let rawValue = input.dataset.raw;
+            
+            if (!rawValue) {
+                // Jika dataset.raw kosong, parse dari value yang diformat
+                let formatted = input.value.replace(/\D/g, '');
+                rawValue = formatted || '0';
+            }
+            
+            // Pastikan jadi integer (bukan string dengan leading zero)
+            input.value = parseInt(rawValue, 10) || 0;
+        });
+    });
+
+    // Auto-hitung rusak
+    document.getElementById('tabel-penerimaan').addEventListener('input', function (e) {
+        let target = e.target;
+        if (target.dataset.role === 'baik' || target.dataset.role === 'datang') {
+            hitungRusakSimple(target.closest('tr'));
+        }
+        if (target.dataset.role === 'baik' || target.dataset.role === 'datang' || target.dataset.role === 'rusak') {
+            validasiRow(target.closest('tr'));
+        }
+    });
+
+    function hitungRusakSimple(row) {
+        let datang = parseFloat(row.querySelector('[data-role="datang"]').value) || 0;
+        let baik = parseFloat(row.querySelector('[data-role="baik"]').value) || 0;
+        let rusakInput = row.querySelector('[data-role="rusak"]');
+        let rusak = datang - baik;
+        if (rusak >= 0) {
+            rusakInput.value = rusak.toFixed(2);
+        } else {
+            row.querySelector('[data-role="baik"]').value = datang.toFixed(2);
+            rusakInput.value = '0.00';
+        }
+    }
+
+    function validasiRow(row) {
+        let datang = parseFloat(row.querySelector('[data-role="datang"]').value) || 0;
+        let baik = parseFloat(row.querySelector('[data-role="baik"]').value) || 0;
+        let rusak = parseFloat(row.querySelector('[data-role="rusak"]').value) || 0;
+        if (datang > 0 && Math.abs((baik + rusak) - datang) > 0.01) {
+            row.classList.add('table-danger');
+            row.title = `⚠️ Tidak valid: ${baik} + ${rusak} ≠ ${datang}`;
+        } else {
+            row.classList.remove('table-danger');
+            row.removeAttribute('title');
+        }
+    }
+
+    // TAMBAH BARIS KOSONG
+    document.getElementById('add-row').addEventListener('click', function () {
+        let row = `
+            <tr class="row-manual" data-from-rencana="false">
+                <td class="text-center fw-bold">${index + 1}</td>
+                <td>
+                    <input type="text" list="bahan-datalist" 
+                           class="form-control form-control-lg bahan-search rounded-3 mb-2" 
+                           placeholder="Ketik atau pilih bahan..." 
+                           onchange="pilihBahanManual(this)" style="font-size: 1.1rem;">
+                    <small><a href="#" class="text-primary text-decoration-none fw-bold" onclick="bukaModalBahanBaru(); return false;">+ Bahan tidak ada?</a></small>
+                    <input type="hidden" name="detail[${index}][master_bahan_id]" class="bahan-id-hidden">
+                    <input type="hidden" name="detail[${index}][bahan_nama]" class="bahan-nama-hidden">
+                </td>
+                <td><select name="detail[${index}][supplier_id]" class="form-select form-select-lg rounded-3" style="font-size: 1.1rem;">${supplierOptions}</select></td>
+                <td class="text-center">-</td>
+                <td class="text-center">
+                    <select name="detail[${index}][satuan]" class="form-select form-select-lg satuan-select rounded-3" style="font-size: 1.1rem;">${satuanOptions}</select>
+                </td>
+                <td><input type="number" step="0.01" name="detail[${index}][jumlah_datang]" class="form-control form-control-lg input-datang rounded-3" data-role="datang" style="font-size: 1.1rem;"></td>
+                <td><input type="number" step="0.01" name="detail[${index}][jumlah_baik]" class="form-control form-control-lg input-baik rounded-3" data-role="baik" style="font-size: 1.1rem;"></td>
+                <td><input type="number" step="0.01" name="detail[${index}][jumlah_rusak]" class="form-control form-control-lg input-rusak rounded-3" value="0" data-role="rusak" style="font-size: 1.1rem;"></td>
+                <td><input type="text" name="detail[${index}][harga_satuan]" class="form-control form-control-lg harga-input rounded-3" placeholder="7.500" style="font-size: 1.1rem;"></td>
+                <td><input type="file" name="detail[${index}][foto_baik]" class="form-control rounded-3"></td>
+                <td><input type="file" name="detail[${index}][foto_rusak]" class="form-control rounded-3"></td>
+                <td><input type="text" name="detail[${index}][keterangan]" class="form-control form-control-lg rounded-3" style="font-size: 1.1rem;"></td>
+                <td class="text-center"><button type="button" class="btn btn-danger btn-lg remove-row">🗑️</button></td>
+            </tr>`;
+        document.querySelector('#tabel-penerimaan tbody').insertAdjacentHTML('beforeend', row);
+        index++;
+    });
+
+    // Pilih bahan dari datalist
+    window.pilihBahanManual = function (input) {
+        let row = input.closest('tr');
+        let value = input.value;
+        let option = document.querySelector(`#bahan-datalist option[value="${value}"]`);
+        if (option) {
+            row.querySelector('.bahan-id-hidden').value = option.dataset.id;
+            row.querySelector('.bahan-nama-hidden').value = value;
+            let satuan = option.dataset.satuan || 'pcs';
+            row.querySelector('.satuan-select').value = satuan;
+        }
+    };
+
+    // Hapus row
+    document.addEventListener('click', function (e) {
+        if (e.target.classList.contains('remove-row')) {
+            let row = e.target.closest('tr');
+            if (row.dataset.fromRencana === 'false') {
+                if (confirm('Hapus baris ini?')) row.remove();
+            } else {
+                alert('❌ Baris dari rencana tidak bisa dihapus');
+            }
+        }
+    });
+
+    // BUKA MODAL
+    window.bukaModalBahanBaru = function () {
+        let modalEl = document.getElementById('modalBahanBaru');
+        let modal = new bootstrap.Modal(modalEl, {
+            backdrop: 'static',
+            keyboard: true
+        });
+        modal.show();
+    };
+
+    // SIMPAN BAHAN BARU VIA AJAX
+    document.getElementById('btnSimpanBahanBaru').addEventListener('click', function () {
+        let nama = document.getElementById('newBahanNama').value.trim();
+        if (!nama) { alert('Nama bahan wajib diisi'); return; }
+
+        this.disabled = true;
+        this.innerHTML = '⏳ Menyimpan...';
+
+        fetch('{{ route("master-bahan.store") }}', {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json', 
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                nama_bahan: nama,
+                kategori: document.getElementById('newBahanKategori').value,
+                jenis: document.getElementById('newBahanJenis').value,
+                lokasi_simpan: document.getElementById('newBahanLokasi').value,
+                satuan_id: document.getElementById('newBahanSatuan').value,
+                stok_min_persen: 10,
+                is_active: 1  // ✅ TAMBAHKAN INI! (default aktif)
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.id || data.master_bahan_id) {
+                let bahanId = data.id || data.master_bahan_id;
+                let satuanNama = satuanList.find(s => s.satuan_id == document.getElementById('newBahanSatuan').value)?.nama_satuan || 'pcs';
+                
+                // Tambah ke datalist
+                let datalist = document.getElementById('bahan-datalist');
+                let opt = document.createElement('option');
+                opt.value = nama;
+                opt.dataset.id = bahanId;
+                opt.dataset.satuan = satuanNama;
+                datalist.appendChild(opt);
+
+                // Tambah row baru otomatis
+                document.getElementById('add-row').click();
+                let lastRow = document.querySelector('#tabel-penerimaan tbody tr:last-child');
+                lastRow.querySelector('.bahan-search').value = nama;
+                lastRow.querySelector('.bahan-id-hidden').value = bahanId;
+                lastRow.querySelector('.bahan-nama-hidden').value = nama;
+                lastRow.querySelector('.satuan-select').value = satuanNama;
+
+                // Tutup & reset modal
+                let modal = bootstrap.Modal.getInstance(document.getElementById('modalBahanBaru'));
+                modal.hide();
+                document.getElementById('formBahanBaru').reset();
+                
+                alert('✅ Bahan "' + nama + '" berhasil ditambahkan!');
+            } else {
+                alert('❌ Gagal: ' + (data.message || 'Unknown error'));
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            alert('⚠️ Error koneksi. Coba lagi.');
+        })
+        .finally(() => {
+            let btn = document.getElementById('btnSimpanBahanBaru');
+            btn.disabled = false;
+            btn.innerHTML = '💾 Simpan & Pakai';
+        });
+    });
+
+    // Validasi submit
+    document.querySelector('form').addEventListener('submit', function (e) {
+        let invalid = document.querySelectorAll('.table-danger');
+        if (invalid.length) {
+            e.preventDefault();
+            alert('⚠️ Ada ' + invalid.length + ' baris tidak valid. Pastikan: Baik + Rusak = Datang');
+            invalid[0].scrollIntoView({ behavior: 'smooth' });
+        }
+    });
+});
+</script>
+@endsection
