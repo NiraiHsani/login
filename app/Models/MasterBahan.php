@@ -20,7 +20,7 @@ class MasterBahan extends Model
         'stok_min_persen',
         'is_active'
     ];
-    
+
     // Scope untuk hanya ambil bahan aktif
     public function scopeAktif($query)
     {
@@ -30,9 +30,28 @@ class MasterBahan extends Model
     {
         return $this->hasMany(PenerimaanDetail::class, 'master_bahan_id');
     }
+
+    // Tambahkan di class MasterBahan
+    public function penggunaanDetails()
+    {
+        return $this->hasMany(PenggunaanDetail::class, 'master_bahan_id');
+    }
     public function satuan()
     {
         return $this->belongsTo(Satuan::class, 'satuan_id');
+    }
+    // app/Models/MasterBahan.php
+
+    // Tambahkan method ini di class MasterBahan
+    public function getStokTersediaAttribute()
+    {
+        $penerimaan = $this->penerimaanDetails()->sum('jumlah_baik');
+
+        $penggunaan = $this->penggunaanDetails()
+            ->selectRaw('SUM(jumlah_digunakan - COALESCE(jumlah_retur, 0)) as total')
+            ->value('total') ?? 0;
+
+        return max(0, $penerimaan - $penggunaan);
     }
 
 }

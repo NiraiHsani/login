@@ -695,7 +695,8 @@
                     📦 Pilih Rencana
                 </a>
             </li>
-            <a href="#">Penggunaan</a>
+
+            <a href="{{ route('penggunaan.create') }}">🍳 Penggunaan</a>
             <a href="#">Stok</a>
         </div>
 

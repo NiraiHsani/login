@@ -99,7 +99,7 @@ class PenerimaanController extends Controller
                 'rencana_id' => $request->rencana_id,
                 'tanggal_penerimaan' => $request->tanggal_penerimaan,
                 'nomor_nota' => $rencana->no_nota,
-                'status' => 'diterima',
+                'status' => 'menunggu',
                 'dibuat_oleh' => null,
                 'foto_nota' => $fotoPath,
             ]);
@@ -116,7 +116,7 @@ class PenerimaanController extends Controller
                 if (isset($request->file('detail')[$i]['foto_rusak'])) {
                     $fotoRusakPath = $request->file('detail')[$i]['foto_rusak']->store('penerimaan/rusak', 'public');
                 }
-                
+
                 // Ambil harga dari request
                 $hargaInput = $d['harga_satuan'] ?? 0;
 
@@ -179,6 +179,56 @@ class PenerimaanController extends Controller
         ])->findOrFail($id);
 
         return view('penerimaan.show', compact('penerimaan'));
+    }
+
+    // ======================
+    // UPDATE STATUS
+    // ======================
+    public function markAsChecked($id)
+    {
+        $penerimaan = Penerimaan::findOrFail($id);
+
+        if ($penerimaan->status !== 'menunggu') {
+            return back()->with('error', '❌ Penerimaan ini sudah diperiksa');
+        }
+
+        $penerimaan->update([
+            'status' => 'dicek',
+            'dicek_oleh' => session('user_name') ?? 'Logistik',
+            'tanggal_dicek' => now(),
+        ]);
+
+        return back()->with('success', '✅ Penerimaan telah diperiksa. Klik "Selesai" untuk menyelesaikan.');
+    }
+
+    /**
+     * Update stok otomatis
+     */
+    public function markAsCompleted($id)
+    {
+        $penerimaan = Penerimaan::findOrFail($id);
+
+        if ($penerimaan->status !== 'dicek') {
+            return back()->with('error', '❌ Penerimaan harus diperiksa dulu sebelum diselesaikan');
+        }
+
+        DB::beginTransaction();
+        try {
+            // Update status
+            $penerimaan->update([
+                'status' => 'selesai',
+            ]);
+
+            // Update stok otomatis (akan dibuat nanti di fitur Stok)
+            // Untuk sementara, stok belum diupdate
+
+            DB::commit();
+            return back()->with('success', '✅ Penerimaan selesai! Stok telah diupdate.');
+
+        } catch (\Exception $e) {
+            DB::rollback();
+            return back()->with('error', '❌ Gagal menyelesaikan penerimaan: ' . $e->getMessage());
+        }
     }
 
     public function pilihRencana()

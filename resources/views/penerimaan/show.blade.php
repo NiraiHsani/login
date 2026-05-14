@@ -38,7 +38,8 @@
                 <div>
                     <div style="font-size:12px; color:#888;">📅 Tanggal Terima</div>
                     <div style="font-weight:600;">
-                        {{ \Carbon\Carbon::parse($penerimaan->tanggal_penerimaan)->format('d/m/Y') }}</div>
+                        {{ \Carbon\Carbon::parse($penerimaan->tanggal_penerimaan)->format('d/m/Y') }}
+                    </div>
                 </div>
                 <div>
                     <div style="font-size:12px; color:#888;">🏪 Supplier</div>
@@ -117,7 +118,7 @@
                                             @endif
                                         </div>
                                     @else
-                                        <span style="color:#ccc;">-</span>
+                                        <span style="color:#ccc;">Tidak Ada</span>
                                     @endif
                                 </td>
                                 <td class="text-center">
@@ -130,7 +131,7 @@
                                             @endif
                                         </div>
                                     @else
-                                        <span style="color:#ccc;">-</span>
+                                        <span style="color:#ccc;">Tidak Ada</span>
                                     @endif
                                 </td>
                                 <td>{{ $d->keterangan ?? '-' }}</td>
@@ -140,32 +141,31 @@
                     {{-- FOOTER TOTAL --}}
                     <tfoot style="background:#f8f9fa; font-weight:600;">
                         <tr>
-                            <td colspan="8" style="text-align:right;">TOTAL:</td> {{--  Ubah 7 → 8 --}}
+                            <td colspan="8" style="text-align:right;">TOTAL:</td> {{-- Ubah 7 → 8 --}}
                             <td class="text-success">
-                                Rp {{ number_format($penerimaan->details->sum(fn($d) => $d->harga_satuan * $d->jumlah_datang), 0, ',', '.') }}
+                                Rp
+                                {{ number_format($penerimaan->details->sum(fn($d) => $d->harga_satuan * $d->jumlah_datang), 0, ',', '.') }}
                             </td>
-                            <td colspan="3"></td> {{-- ✅ Ubah 2 → 3 --}}
+                            <td colspan="3"></td> {{-- Ubah 2 → 3 --}}
                         </tr>
                     </tfoot>
                 </table>
             </div>
         </div>
 
-        {{-- ACTION BUTTONS --}}
-        <div style="display:flex; gap:10px; margin-top:20px; flex-wrap:wrap;">
-            <a href="{{ route('penerimaan.index') }}" class="btn btn-secondary rounded-3">← Kembali</a>
+    </div>
+    <!-- Di show.blade.php, bagian action buttons -->
+    <div style="display:flex; gap:10px; margin-top:20px;">
+        <a href="{{ route('penerimaan.index') }}" class="btn btn-secondary">← Kembali</a>
 
-            {{-- 🔜 Tombol Penggunaan (akan diaktifkan setelah fitur siap) --}}
-            {{--
-            @if($penerimaan->status == 'diterima')
-            <a href="{{ route('penggunaan.create', ['penerimaan_id' => $penerimaan->penerimaan_id]) }}"
-                class="btn btn-outline-primary rounded-3">
-                🍳 Buat Penggunaan
+        @if($penerimaan->status == 'selesai')
+            <a href="{{ route('penggunaan.create.from-penerimaan', $penerimaan->penerimaan_id) }}"
+                class="btn btn-outline-primary">
+                🍳 Buat Penggunaan dari Penerimaan Ini
             </a>
-            @endif
-            --}}
+        @endif
 
-            <button class="btn btn-outline-success rounded-3" onclick="window.print()">🖨️ Cetak</button>
-        </div>
+        <button class="btn btn-outline-success" onclick="window.print()">🖨️ Cetak</button>
+    </div>
     </div>
 @endsection
