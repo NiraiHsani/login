@@ -150,25 +150,23 @@ class RencanaController extends Controller
 
     public function update(Request $request, $id)
     {
-        $request->validate(
-            [
-                'tanggal_mulai' => 'required|date',
-                'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai', // ✅ VALIDASI
-                'jumlah_porsi' => 'required|numeric',
-                'detail.*.bahan' => 'required',
-                'detail.*.supplier' => 'required',
-                'detail.*.qty' => 'required|numeric|min:1',
-                'detail.*.harga' => 'required|numeric|min:0',
-                'detail.*.satuan_id' => 'required',
-            ]
-            ,
-            [
-                'tanggal_selesai.after_or_equal' => '❌ Tanggal selesai tidak boleh lebih awal dari tanggal mulai!',
-            ]
-        );
+        $request->validate([
+            'tanggal_mulai' => 'required|date',
+            'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai',
+            'jumlah_porsi' => 'required|numeric',
+
+            // ✅ VALIDASI KETAT: Bahan wajib ada & valid
+            'detail.*.bahan' => 'required|exists:master_bahan,master_bahan_id',
+            'detail.*.supplier' => 'required|exists:supplier,supplier_id',
+            'detail.*.qty' => 'required|numeric|min:0.01',
+            'detail.*.harga' => 'required|numeric|min:0',
+            'detail.*.satuan_id' => 'required|exists:satuan,satuan_id',
+        ], [
+            'detail.*.bahan.required' => 'Baris bahan ke-:position wajib dipilih dari daftar',
+            'detail.*.bahan.exists' => 'Bahan yang dipilih tidak valid',
+        ]);
 
         DB::beginTransaction();
-
         try {
             // update header
             Rencana::where('rencana_id', $id)->update([
@@ -181,15 +179,14 @@ class RencanaController extends Controller
             RencanaDetail::where('rencana_id', $id)->delete();
 
             // insert ulang detail
-            foreach ($request->detail as $d) {
-                if (
-                    empty($d['bahan']) ||
-                    empty($d['supplier']) ||
-                    empty($d['qty']) ||
-                    empty($d['harga']) ||
-                    empty($d['satuan_id'])
-                )
+            foreach ($request->detail as $index => $d) {
+                if (empty($d['bahan']) || empty($d['qty']) || empty($d['harga'])) {
+                    \Log::warning("Baris ke-{$index} di-skip karena data tidak lengkap", [
+                        'bahan' => $d['bahan'] ?? null,
+                        'qty' => $d['qty'] ?? null,
+                    ]);
                     continue;
+                }
 
                 RencanaDetail::create([
                     'rencana_id' => $id,
@@ -202,18 +199,21 @@ class RencanaController extends Controller
             }
 
             DB::commit();
-
-            return redirect()->route('rencana.index')->with('success', 'Berhasil diupdate');
+            return redirect()->route('rencana.index')->with('success', '✅ Berhasil diupdate');
 
         } catch (\Exception $e) {
             DB::rollback();
-            return back()->with('error', $e->getMessage());
-        }
-        if (!$request->detail) {
-            throw new \Exception("Detail tidak boleh kosong");
+            \Log::error('Update Rencana Error: ' . $e->getMessage());
+
+            // ✅ PERTAHANKAN SEMUA INPUT + ERROR MESSAGE JELAS
+            return back()->withInput()->with(
+                'error',
+                'Gagal update: ' . $e->getMessage() .
+                '. Pastikan semua bahan dipilih dari daftar (bukan ketik manual).'
+            );
         }
     }
-
+    
     // method hapus
     public function destroy($id)
     {

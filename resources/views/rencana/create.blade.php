@@ -12,24 +12,20 @@
             <!-- ========== HEADER: Info Umum Rencana ========== -->
             <div class="row g-3">
                 <!-- Tanggal Mulai -->
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold">📅 Tanggal Mulai</label>
-                        <input type="date" name="tanggal_mulai" id="tanggal_mulai" 
-                            class="form-control form-control-lg" 
-                            value="{{ date('Y-m-d') }}"
-                            required>
-                        <small class="text-muted">💡 Tanggal mulai tidak boleh di masa lalu</small>
-                    </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">📅 Tanggal Mulai</label>
+                    <input type="date" name="tanggal_mulai" id="tanggal_mulai" class="form-control form-control-lg"
+                        value="{{ date('Y-m-d') }}" required>
+                    <small class="text-muted">💡 Tanggal mulai tidak boleh di masa lalu</small>
+                </div>
 
-                    <!-- Tanggal Selesai -->
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold">📅 Tanggal Selesai</label>
-                        <input type="date" name="tanggal_selesai" id="tanggal_selesai" 
-                            class="form-control form-control-lg" 
-                            min="{{ date('Y-m-d') }}"
-                            required>
-                        <small class="text-muted">💡 Harus sama atau setelah tanggal mulai</small>
-                    </div>
+                <!-- Tanggal Selesai -->
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">📅 Tanggal Selesai</label>
+                    <input type="date" name="tanggal_selesai" id="tanggal_selesai" class="form-control form-control-lg"
+                        min="{{ date('Y-m-d') }}" required>
+                    <small class="text-muted">💡 Harus sama atau setelah tanggal mulai</small>
+                </div>
                 <div class="col-md-4">
                     <label class="form-label fw-semibold">🍽️ Jumlah Porsi</label>
                     <input type="number" name="jumlah_porsi" class="form-control form-control-lg" placeholder="Contoh: 2100"
@@ -60,18 +56,18 @@
                                 <input type="text" name="detail[0][bahan_nama]"
                                     class="form-control form-control-sm bahan-search" list="bahan-list-0"
                                     placeholder="Ketik nama bahan..." autocomplete="off" data-index="0"
-                                    oninput="filterBahan(this)" onchange="pilihBahanDariDatalist(this)">
+                                    oninput="filterBahan(this)" onchange="pilihBahanDariDatalist(this)" required>
 
                                 <!-- Hidden field: menyimpan master_bahan_id yang dipilih (untuk dikirim ke backend) -->
-                                <input type="hidden" name="detail[0][bahan]" class="bahan-id-hidden">
+                                <input type="hidden" name="detail[0][bahan]" class="bahan-id-hidden" required>
 
                                 <!-- Datalist: daftar opsi untuk autocomplete (di-render oleh Blade) -->
                                 <datalist id="bahan-list-0">
                                     @foreach($bahan as $b)
                                         <!-- 
-                                                            value: teks yang muncul di dropdown 
-                                                            data-*: menyimpan metadata untuk diambil saat dipilih 
-                                                        -->
+                                                                            value: teks yang muncul di dropdown 
+                                                                            data-*: menyimpan metadata untuk diambil saat dipilih 
+                                                                        -->
                                         <option value="{{ $b->nama_bahan }}" data-id="{{ $b->master_bahan_id }}"
                                             data-satuan-hint="{{ $b->satuan->nama_satuan ?? '' }}">
                                     @endforeach
@@ -231,39 +227,46 @@
         }
 
         /**
-    *  SAAT BAHAN DIPILIH: Ambil data-id & hint dari option yang dipilih
+    * SAAT BAHAN DIPILIH: Ambil data-id & hint dari option yang dipilih
+    * ✅ PLUS: Validasi browser tooltip jika tidak match
     */
         function pilihBahanDariDatalist(input) {
             let index = input.getAttribute('data-index');
-            let value = input.value;
+            let value = input.value.trim();
             let datalist = document.getElementById('bahan-list-' + index);
+            let idHidden = input.closest('td').querySelector('.bahan-id-hidden');
 
-            // Cari option yang match dengan value yang diketik
-            let options = datalist.querySelectorAll('option');
-            let selectedOption = null;
-
-            options.forEach(opt => {
-                if (opt.value.toLowerCase() === value.toLowerCase()) {
-                    selectedOption = opt;
-                }
-            });
+            // Cari option yang match (case-insensitive)
+            let selectedOption = Array.from(datalist.options).find(opt =>
+                opt.value.toLowerCase() === value.toLowerCase()
+            );
 
             if (selectedOption) {
-                // ✅ Simpan ID bahan ke hidden field (untuk dikirim ke backend)
-                let idHidden = input.closest('td').querySelector('.bahan-id-hidden');
+                // ✅ MATCH: Set ID & hint
                 if (idHidden) idHidden.value = selectedOption.getAttribute('data-id');
 
-                // ✅ Tampilkan hint satuan
                 let hint = selectedOption.getAttribute('data-satuan-hint') || '-';
                 let hintEl = input.closest('td').querySelector('.satuan-hint span');
                 if (hintEl) hintEl.textContent = hint;
+
+                // ✅ CLEAR VALIDATION ERROR
+                input.setCustomValidity('');
+                input.style.borderColor = '';
+
             } else {
-                // Jika tidak match, reset hidden field
-                let idHidden = input.closest('td').querySelector('.bahan-id-hidden');
+                // ❌ NO MATCH: Reset ID & SHOW ERROR
                 if (idHidden) idHidden.value = '';
+
+                // ✅ TAMPILKAN TOOLTIP BROWSER
+                if (value !== '') {
+                    input.setCustomValidity('⚠️ Pilih bahan dari daftar yang tersedia!');
+                    input.style.borderColor = '#dc2626'; // Merah tipis
+                } else {
+                    input.setCustomValidity('');
+                    input.style.borderColor = '';
+                }
             }
         }
-
         /**
          *  TAMBAH BARIS: Update untuk support searchable bahan
          */
@@ -274,8 +277,8 @@
             let datalistOptions = '';
             @foreach($bahan as $b)
                 datalistOptions += `<option value="{{ $b->nama_bahan }}" 
-                            data-id="{{ $b->master_bahan_id }}"
-                            data-satuan-hint="{{ $b->satuan->nama_satuan ?? '' }}">`;
+                                            data-id="{{ $b->master_bahan_id }}"
+                                            data-satuan-hint="{{ $b->satuan->nama_satuan ?? '' }}">`;
             @endforeach
 
             // 🏪 OPTIONS SUPPLIER (dropdown biasa)
@@ -292,64 +295,65 @@
 
             //  TEMPLATE BARIS BARU (dengan searchable bahan)
             let row = `
-            <tr>
-                <!-- Bahan: Searchable -->
-                <td>
-                    <input type="text" 
-                           name="detail[${index}][bahan_nama]" 
-                           class="form-control form-control-sm bahan-search"
-                           list="bahan-list-${index}"
-                           placeholder="Ketik nama bahan..."
-                           autocomplete="off"
-                           data-index="${index}"
-                           oninput="filterBahan(this)"
-                           onchange="pilihBahanDariDatalist(this)">
-                    <input type="hidden" name="detail[${index}][bahan]" class="bahan-id-hidden">
-                    <datalist id="bahan-list-${index}">${datalistOptions}</datalist>
-                    <small class="text-muted satuan-hint">💡 Satuan saran: <span>-</span></small>
-                </td>
+                    <tr>
+                        <!-- Bahan: Searchable -->
+                        <td>
+                            <input type="text" 
+                                   name="detail[${index}][bahan_nama]" 
+                                   class="form-control form-control-sm bahan-search"
+                                   list="bahan-list-${index}"
+                                   required
+                                   placeholder="Ketik nama bahan..."
+                                   autocomplete="off"
+                                   data-index="${index}"
+                                   oninput="filterBahan(this)"
+                                   onchange="pilihBahanDariDatalist(this)">
+                            <input type="hidden" name="detail[${index}][bahan]" class="bahan-id-hidden" required>
+                            <datalist id="bahan-list-${index}">${datalistOptions}</datalist>
+                            <small class="text-muted satuan-hint">💡 Satuan saran: <span>-</span></small>
+                        </td>
 
-                <!-- Supplier: Dropdown biasa -->
-                <td>
-                    <select name="detail[${index}][supplier]" class="form-select form-select-sm" required>
-                        <option value="">- Pilih Supplier -</option>
-                        ${optionsSupplier}
-                    </select>
-                </td>
+                        <!-- Supplier: Dropdown biasa -->
+                        <td>
+                            <select name="detail[${index}][supplier]" class="form-select form-select-sm" required>
+                                <option value="">- Pilih Supplier -</option>
+                                ${optionsSupplier}
+                            </select>
+                        </td>
 
-                <!-- Qty -->
-                <td>
-                    <input type="number" step="0.01" name="detail[${index}][qty]" 
-                           class="form-control form-control-sm" placeholder="0.5" min="0.01"
-                           oninput="hitungSubtotal(this.closest('tr'))" required>
-                </td>
+                        <!-- Qty -->
+                        <td>
+                            <input type="number" step="0.01" name="detail[${index}][qty]" 
+                                   class="form-control form-control-sm" placeholder="0.5" min="0.01"
+                                   oninput="hitungSubtotal(this.closest('tr'))" required>
+                        </td>
 
-                <!-- Satuan: Dropdown manual (fleksibel) -->
-                <td>
-                    <select name="detail[${index}][satuan_id]" class="form-select form-select-sm satuan-select" required>
-                        <option value="">- Pilih -</option>
-                        ${optionsSatuan}
-                    </select>
-                </td>
+                        <!-- Satuan: Dropdown manual (fleksibel) -->
+                        <td>
+                            <select name="detail[${index}][satuan_id]" class="form-select form-select-sm satuan-select" required>
+                                <option value="">- Pilih -</option>
+                                ${optionsSatuan}
+                            </select>
+                        </td>
 
-                <!-- Harga: Format Rupiah -->
-                <td>
-                    <input type="text" name="detail[${index}][harga_display]" 
-                           class="form-control form-control-sm harga-input"
-                           placeholder="80.000" oninput="formatRupiah(this)" required>
-                    <input type="hidden" name="detail[${index}][harga]" class="harga-clean">
-                </td>
+                        <!-- Harga: Format Rupiah -->
+                        <td>
+                            <input type="text" name="detail[${index}][harga_display]" 
+                                   class="form-control form-control-sm harga-input"
+                                   placeholder="80.000" oninput="formatRupiah(this)" required>
+                            <input type="hidden" name="detail[${index}][harga]" class="harga-clean">
+                        </td>
 
-                <!-- Subtotal -->
-                <td>
-                    <input type="text" class="subtotal form-control form-control-sm" readonly placeholder="0">
-                </td>
+                        <!-- Subtotal -->
+                        <td>
+                            <input type="text" class="subtotal form-control form-control-sm" readonly placeholder="0">
+                        </td>
 
-                <!-- Hapus -->
-                <td class="text-center">
-                    <button type="button" class="btn btn-danger btn-sm" onclick="hapusBaris(this)">🗑️</button>
-                </td>
-            </tr>`;
+                        <!-- Hapus -->
+                        <td class="text-center">
+                            <button type="button" class="btn btn-danger btn-sm" onclick="hapusBaris(this)">🗑️</button>
+                        </td>
+                    </tr>`;
 
             table.insertAdjacentHTML('beforeend', row);
             index++;
@@ -405,6 +409,29 @@
             // Jalankan saat halaman load (untuk mode edit)
             updateMinTanggalSelesai();
             updateMaxTanggalMulai();
+        });
+
+        // ✅ VALIDASI FORM: Blokir submit jika bahan tidak dipilih dari daftar
+        document.querySelector('form').addEventListener('submit', function (e) {
+            let isValid = true;
+
+            // Cek semua baris bahan
+            document.querySelectorAll('.bahan-search').forEach((input, index) => {
+                const hiddenId = input.closest('td').querySelector('.bahan-id-hidden');
+
+                // Jika teks diisi tapi ID kosong → artinya ketik bahan yang tidak ada di daftar
+                if (input.value.trim() !== '' && !hiddenId.value) {
+                    e.preventDefault(); // 🛑 STOP refresh halaman
+                    input.setCustomValidity('⚠️ Pilih bahan dari daftar yang tersedia!');
+                    input.reportValidity(); // Tampilkan tooltip browser
+                    input.focus();
+                    isValid = false;
+                    return;
+                }
+                input.setCustomValidity(''); // Clear jika valid
+            });
+
+            if (!isValid) return false;
         });
     </script>
 @endsection

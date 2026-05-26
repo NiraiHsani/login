@@ -211,32 +211,46 @@
         }
 
         /**
-         * SAAT BAHAN DIPILIH: Update hidden ID + hint satuan
-         */
-        function pilihBahanDariDatalist(input) {
-            let index = input.getAttribute('data-index');
-            let value = input.value;
-            let datalist = document.getElementById('bahan-list-' + index);
-
-            let options = datalist.querySelectorAll('option');
-            let selectedOption = null;
-
-            options.forEach(opt => {
-                if (opt.value.toLowerCase() === value.toLowerCase()) {
-                    selectedOption = opt;
-                }
-            });
-
-            if (selectedOption) {
+             * SAAT BAHAN DIPILIH: Ambil data-id & hint dari option yang dipilih
+             *  PLUS: Validasi browser tooltip jika tidak match
+             */
+            function pilihBahanDariDatalist(input) {
+                let index = input.getAttribute('data-index');
+                let value = input.value.trim();
+                let datalist = document.getElementById('bahan-list-' + index);
                 let idHidden = input.closest('td').querySelector('.bahan-id-hidden');
-                if (idHidden) idHidden.value = selectedOption.getAttribute('data-id');
 
-                let hint = selectedOption.getAttribute('data-satuan-hint') || '-';
-                let hintEl = input.closest('td').querySelector('.satuan-hint span');
-                if (hintEl) hintEl.textContent = hint;
+                // Cari option yang match (case-insensitive)
+                let selectedOption = Array.from(datalist.options).find(opt => 
+                    opt.value.toLowerCase() === value.toLowerCase()
+                );
+
+                if (selectedOption) {
+                    // ✅ MATCH: Set ID & hint
+                    if (idHidden) idHidden.value = selectedOption.getAttribute('data-id');
+                    
+                    let hint = selectedOption.getAttribute('data-satuan-hint') || '-';
+                    let hintEl = input.closest('td').querySelector('.satuan-hint span');
+                    if (hintEl) hintEl.textContent = hint;
+                    
+                    // ✅ CLEAR VALIDATION ERROR
+                    input.setCustomValidity('');
+                    input.style.borderColor = '';
+                    
+                } else {
+                    // ❌ NO MATCH: Reset ID & SHOW ERROR
+                    if (idHidden) idHidden.value = '';
+                    
+                    // ✅ TAMPILKAN TOOLTIP BROWSER
+                    if (value !== '') {
+                        input.setCustomValidity('⚠️ Pilih bahan dari daftar yang tersedia!');
+                        input.style.borderColor = '#dc2626'; // Merah tipis
+                    } else {
+                        input.setCustomValidity('');
+                        input.style.borderColor = '';
+                    }
+                }
             }
-        }
-
         /**
          * HITUNG SUBTOTAL
          */
@@ -307,8 +321,8 @@
                            placeholder="Ketik nama bahan..."
                            autocomplete="off"
                            data-index="${index}"
-                           onchange="pilihBahanDariDatalist(this)">
-                    <input type="hidden" name="detail[${index}][bahan]" class="bahan-id-hidden">
+                           onchange="pilihBahanDariDatalist(this)" required>
+                    <input type="hidden" name="detail[${index}][bahan]" class="bahan-id-hidden" required>
                     <datalist id="bahan-list-${index}">${datalistOptions}</datalist>
                     <small class="text-muted satuan-hint">💡 Satuan saran: <span>-</span></small>
                 </td>
@@ -344,7 +358,21 @@
             </tr>`;
 
             table.insertAdjacentHTML('beforeend', row);
-            index++;
+
+            // ✅ PENTING: Clear validation untuk row baru
+    let newRow = table.lastElementChild;
+    let newInput = newRow.querySelector('.bahan-search');
+    let newHidden = newRow.querySelector('.bahan-id-hidden');
+    
+    if (newInput) {
+        newInput.setCustomValidity('');
+        newInput.style.borderColor = '';
+        
+        // Auto-focus ke field bahan
+        newInput.focus();
+    }
+    
+    index++;
         }
 
         
@@ -371,43 +399,110 @@
         }
 
         document.addEventListener('DOMContentLoaded', function() {
-    const tanggalMulai = document.getElementById('tanggal_mulai');
-    const tanggalSelesai = document.getElementById('tanggal_selesai');
-    
-    // Fungsi update min date untuk tanggal_selesai
-    function updateMinTanggalSelesai() {
-        if (tanggalMulai.value) {
-            // Set min attribute tanggal_selesai = tanggal_mulai
-            tanggalSelesai.setAttribute('min', tanggalMulai.value);
+            const tanggalMulai = document.getElementById('tanggal_mulai');
+            const tanggalSelesai = document.getElementById('tanggal_selesai');
             
-            // Jika tanggal_selesai < tanggal_mulai, auto-adjust
-            if (tanggalSelesai.value && tanggalSelesai.value < tanggalMulai.value) {
-                tanggalSelesai.value = tanggalMulai.value;
+            // Fungsi update min date untuk tanggal_selesai
+            function updateMinTanggalSelesai() {
+                if (tanggalMulai.value) {
+                    // Set min attribute tanggal_selesai = tanggal_mulai
+                    tanggalSelesai.setAttribute('min', tanggalMulai.value);
+                    
+                    // Jika tanggal_selesai < tanggal_mulai, auto-adjust
+                    if (tanggalSelesai.value && tanggalSelesai.value < tanggalMulai.value) {
+                        tanggalSelesai.value = tanggalMulai.value;
+                    }
+                }
             }
+            
+            // Event listener: Saat tanggal_mulai berubah
+            tanggalMulai.addEventListener('change', function() {
+                updateMinTanggalSelesai();
+                
+                // Di mode EDIT: Update max tanggal_mulai jika tanggal_selesai sudah ada
+                if (tanggalSelesai.value) {
+                    tanggalMulai.setAttribute('max', tanggalSelesai.value);
+                }
+            });
+            
+            // Event listener: Saat tanggal_selesai berubah
+            tanggalSelesai.addEventListener('change', function() {
+                if (this.value && tanggalMulai.value && this.value < tanggalMulai.value) {
+                    alert('❌ Tanggal selesai tidak boleh lebih awal dari tanggal mulai!');
+                    this.value = '';
+                    this.focus();
+                }
+            });
+            
+            // Jalankan saat halaman load
+            updateMinTanggalSelesai();
+        });
+
+        // ✅ VALIDASI FORM: Blokir submit jika bahan tidak dipilih dari daftar
+document.querySelector('form').addEventListener('submit', function(e) {
+    let isValid = true;
+    let firstErrorInput = null;
+    
+    // Cek semua baris bahan
+    document.querySelectorAll('.bahan-search').forEach((input, rowIndex) => {
+        const hiddenId = input.closest('td').querySelector('.bahan-id-hidden');
+        const td = input.closest('td');
+        
+        // Jika teks diisi tapi ID kosong
+        if (input.value.trim() !== '' && !hiddenId.value) {
+            e.preventDefault();
+            
+            // Tampilkan error
+            input.setCustomValidity('⚠️ Pilih bahan dari dropdown!');
+            input.reportValidity();
+            
+            // Highlight row
+            td.style.borderLeft = '4px solid #dc2626';
+            td.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            
+            if (!firstErrorInput) firstErrorInput = input;
+            isValid = false;
+        } else {
+            input.setCustomValidity('');
+            td.style.borderLeft = '';
         }
+    });
+    
+    if (!isValid && firstErrorInput) {
+        firstErrorInput.focus();
+        return false;
     }
     
-    // Event listener: Saat tanggal_mulai berubah
-    tanggalMulai.addEventListener('change', function() {
-        updateMinTanggalSelesai();
-        
-        // Di mode EDIT: Update max tanggal_mulai jika tanggal_selesai sudah ada
-        if (tanggalSelesai.value) {
-            tanggalMulai.setAttribute('max', tanggalSelesai.value);
-        }
-    });
-    
-    // Event listener: Saat tanggal_selesai berubah
-    tanggalSelesai.addEventListener('change', function() {
-        if (this.value && tanggalMulai.value && this.value < tanggalMulai.value) {
-            alert('❌ Tanggal selesai tidak boleh lebih awal dari tanggal mulai!');
-            this.value = '';
-            this.focus();
-        }
-    });
-    
-    // Jalankan saat halaman load
-    updateMinTanggalSelesai();
+    if (!isValid) return false;
 });
+
+// ✅ FIX: Clear error saat user mengetik di row baru
+document.addEventListener('input', function(e) {
+    if (e.target.classList.contains('bahan-search')) {
+        e.target.setCustomValidity('');
+        e.target.closest('td').style.borderLeft = '';
+    }
+}, true);
+
+        // ✅ FIX: Clear validation saat halaman edit load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Clear semua validation error yang mungkin tersisa
+            document.querySelectorAll('.bahan-search').forEach(input => {
+                input.setCustomValidity('');
+                input.style.borderColor = '';
+            });
+            
+            // Pastikan hidden ID sudah terisi dengan benar
+            document.querySelectorAll('.bahan-id-hidden').forEach(hidden => {
+                if (hidden.value) {
+                    // Jika ada ID, clear error
+                    let input = hidden.closest('td').querySelector('.bahan-search');
+                    if (input) {
+                        input.setCustomValidity('');
+                        input.style.borderColor = '';
+                    }
+                }
+            });
+        });
     </script>
 @endsection
