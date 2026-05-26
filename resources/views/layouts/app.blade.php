@@ -20,24 +20,266 @@
             padding: 0 !important;
             margin: 0 !important;
         }
-
-        /* Pastikan sidebar tetap fixed */
-        .sidebar {
-            position: fixed !important;
-            left: 0 !important;
-            top: 0 !important;
-            height: 100vh !important;
-        }
-
-        /* Main content menyesuaikan */
-        .main {
-            margin-left: 220px !important;
-            /* Sesuaikan lebar sidebar */
-            width: calc(100% - 220px) !important;
-        }
     </style>
 
     <style>
+        /* ========================================
+   SIDEBAR & TOP BAR - NAVY + YELLOW
+   ======================================== */
+
+        /* SIDEBAR - Fixed Position */
+        .sidebar {
+            width: 260px;
+            background: linear-gradient(180deg, #1e3a5f 0%, #0f172a 100%);
+            color: white;
+            min-height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            padding: 0;
+            z-index: 1000;
+            overflow-y: auto;
+            overflow-x: hidden;
+            box-shadow: 4px 0 15px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Custom Scrollbar untuk Sidebar */
+        .sidebar::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .sidebar::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background: #3b82f6;
+            border-radius: 3px;
+        }
+
+        /* Branding */
+        .sidebar-brand {
+            padding: 25px 20px;
+            background: rgba(0, 0, 0, 0.2);
+            border-bottom: 2px solid #fbbf24;
+        }
+
+        .sidebar-brand h2 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 700;
+            color: #fbbf24;
+            letter-spacing: 1px;
+        }
+
+        .sidebar-brand small {
+            color: #94a3b8;
+            font-size: 12px;
+            display: block;
+            margin-top: 5px;
+        }
+
+        /* Menu Section */
+        .menu-section {
+            padding: 15px 0;
+        }
+
+        .menu-title {
+            padding: 10px 20px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        /* Menu Items */
+        .sidebar-menu {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .sidebar-menu li {
+            margin: 2px 0;
+        }
+
+        .sidebar-menu a {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            color: #cbd5e1;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            position: relative;
+            border-left: 3px solid transparent;
+        }
+
+        .sidebar-menu a:hover,
+        .sidebar-menu a.active {
+            background: rgba(251, 191, 36, 0.1);
+            color: #fbbf24;
+            border-left-color: #fbbf24;
+        }
+
+        .sidebar-menu a i {
+            width: 24px;
+            margin-right: 12px;
+            font-size: 18px;
+            text-align: center;
+        }
+
+        /* Badge Notification */
+        .badge-menu {
+            margin-left: auto;
+            background: #fbbf24;
+            color: #0f172a;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        /* Dropdown Menu */
+        .dropdown-menu-custom {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .dropdown-menu-custom.show {
+            max-height: 500px;
+        }
+
+        .dropdown-menu-custom a {
+            padding-left: 55px;
+            font-size: 13px;
+        }
+
+        .dropdown-toggle::after {
+            margin-left: auto;
+            transition: transform 0.3s ease;
+        }
+
+        .dropdown-toggle.active::after {
+            transform: rotate(180deg);
+        }
+
+        /* User Profile Bottom */
+        .sidebar-user {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 15px 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-top: 1px solid rgba(251, 191, 36, 0.3);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #fbbf24;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .user-details {
+            flex: 1;
+        }
+
+        .user-name {
+            font-weight: 600;
+            color: #fbbf24;
+            font-size: 14px;
+            margin: 0;
+        }
+
+        .user-role {
+            font-size: 11px;
+            color: #94a3b8;
+            margin: 0;
+        }
+
+        /* TOP BAR - Sticky */
+        .top-bar {
+            position: sticky;
+            top: 0;
+            background: white;
+            padding: 15px 30px;
+            border-bottom: 2px solid #e2e8f0;
+            z-index: 999;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .top-bar-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1e3a5f;
+            margin: 0;
+        }
+
+        .top-bar-breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        .top-bar-breadcrumb a {
+            color: #3b82f6;
+            text-decoration: none;
+        }
+
+        .top-bar-breadcrumb a:hover {
+            color: #fbbf24;
+        }
+
+        /* MAIN CONTENT - Adjust for fixed sidebar */
+        .main-content {
+            margin-left: 260px;
+            padding: 0;
+            min-height: 100vh;
+            background: #f1f5f9;
+        }
+
+        .content-wrapper {
+            padding: 30px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+
+            .sidebar.show {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+        }
+
         * {
             box-sizing: border-box;
             font-family: 'Segoe UI', sans-serif;
@@ -52,33 +294,7 @@
             display: flex;
         }
 
-        /* SIDEBAR */
-        .sidebar {
-            width: 220px;
-            background: #2f3542;
-            color: white;
-            min-height: 100vh;
-            padding: 20px;
-        }
 
-        .sidebar h2 {
-            font-size: 18px;
-            margin-bottom: 30px;
-        }
-
-        .sidebar a {
-            display: block;
-            color: #dfe4ea;
-            text-decoration: none;
-            padding: 10px;
-            border-radius: 6px;
-            margin-bottom: 8px;
-            font-size: 14px;
-        }
-
-        .sidebar a:hover {
-            background: #57606f;
-        }
 
         /* CONTENT */
         .content {
@@ -682,30 +898,138 @@
 
         <!-- SIDEBAR -->
         <div class="sidebar">
-            <h2>SILOGIN</h2>
+            <!-- Branding -->
+            <div class="sidebar-brand">
+                <h2>SILOGIN</h2>
+                <small>Sistem Logistik MBG</small>
+            </div>
 
-            <a href="#">Dashboard</a>
-            <a href="#">Master Bahan</a>
-            <a href="#">Supplier</a>
-            <a href="#">Rencana</a>
-            <a href="#">Penerimaan</a>
-            <!-- Di dalam menu sidebar -->
-            <li class="nav-item">
-                <a class="nav-link" href="{{ route('penerimaan.pilih-rencana') }}">
-                    📦 Pilih Rencana
-                </a>
-            </li>
+            <!-- Menu Utama -->
+            <div class="menu-section">
+                <div class="menu-title">Menu Utama</div>
+                <ul class="sidebar-menu">
+                    <li>
+                        <a href="#"
+                            class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                            <i>📊</i>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
 
-            <a href="{{ route('penggunaan.create') }}">🍳 Penggunaan</a>
-            <a href="#">Stok</a>
+                    <!-- Dropdown: Perencanaan -->
+                    <li>
+                        <a href="#" class="dropdown-toggle {{ request()->routeIs('rencana.*') ? 'active' : '' }}"
+                            onclick="toggleDropdown(this)">
+                            <i>📝</i>
+                            <span>Perencanaan</span>
+                            <span class="badge-menu">2</span>
+                        </a>
+                        <div class="dropdown-menu-custom {{ request()->routeIs('rencana.*') ? 'show' : '' }}">
+                            <a href="{{ route('rencana.index') }}"
+                                class="{{ request()->routeIs('rencana.index') ? 'active' : '' }}">
+                                📋 Data Rencana
+                            </a>
+                            <a href="{{ route('rencana.create') }}"
+                                class="{{ request()->routeIs('rencana.create') ? 'active' : '' }}">
+                                ➕ Buat Rencana
+                            </a>
+                        </div>
+                    </li>
+
+                    <!-- Dropdown: Logistik -->
+                    <li>
+                        <a href="#"
+                            class="dropdown-toggle {{ request()->routeIs('penerimaan.*', 'penggunaan.*') ? 'active' : '' }}"
+                            onclick="toggleDropdown(this)">
+                            <i>📦</i>
+                            <span>Logistik</span>
+                        </a>
+                        <div
+                            class="dropdown-menu-custom {{ request()->routeIs('penerimaan.*', 'penggunaan.*') ? 'show' : '' }}">
+                            <a href="{{ route('penerimaan.index') }}"
+                                class="{{ request()->routeIs('penerimaan.index') ? 'active' : '' }}">
+                                📥 Penerimaan
+                            </a>
+                            <a href="{{ route('penggunaan.index') }}"
+                                class="{{ request()->routeIs('penggunaan.index') ? 'active' : '' }}">
+                                🍳 Penggunaan
+                            </a>
+                            <a href="{{ route('penggunaan.create') }}"
+                                class="{{ request()->routeIs('penggunaan.create') ? 'active' : '' }}">
+                                ➕ Input Penggunaan
+                            </a>
+                        </div>
+                    </li>
+
+                    <li>
+                        <a href="{{ route('master-bahan.index') }}"
+                            class="{{ request()->routeIs('master-bahan.*') ? 'active' : '' }}">
+                            <i>📦</i>
+                            <span>Master Bahan</span>
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="#"
+                            class="{{ request()->routeIs('supplier.*') ? 'active' : '' }}">
+                            <i>🏪</i>
+                            <span>Supplier</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Laporan -->
+            <div class="menu-section">
+                <div class="menu-title">Laporan</div>
+                <ul class="sidebar-menu">
+                    <li>
+                        <a href="{{ route('laporan-jejak.index') }}"
+                            class="{{ request()->routeIs('laporan-jejak.*') ? 'active' : '' }}">
+                            <i>📊</i>
+                            <span>Laporan Jejak</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('laporan-jejak.form-penerimaan') }}"
+                            class="{{ request()->routeIs('laporan-jejak.form-penerimaan') ? 'active' : '' }}">
+                            <i>📋</i>
+                            <span>Form Penerimaan</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- User Profile -->
+            <div class="sidebar-user">
+                <div class="user-info">
+                    <div class="user-avatar">
+                        {{ substr(auth()->user()->name ?? 'U', 0, 1) }}
+                    </div>
+                    <div class="user-details">
+                        <p class="user-name">{{ auth()->user()->name ?? 'User' }}</p>
+                        <p class="user-role">{{ auth()->user()->role ?? 'Staff' }}</p>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <!-- MAIN -->
         <div class="main">
 
-            <!-- HEADER -->
-            <div class="header">
-                <div class="title-app">Sistem Logistik MBG</div>
+            <!-- TOP BAR -->
+            <div class="top-bar">
+                <div>
+                    <h1 class="top-bar-title">@yield('page-title', 'Dashboard')</h1>
+                    <div class="top-bar-breadcrumb">
+                        <a href="#">Home</a>
+                        <span>/</span>
+                        <span>@yield('breadcrumb', 'Dashboard')</span>
+                    </div>
+                </div>
+                <div>
+                    <span class="text-muted">{{ now()->translatedFormat('l, d F Y') }}</span>
+                </div>
             </div>
 
             <!-- CONTENT -->
@@ -735,6 +1059,30 @@
     </div>
     <!-- Bootstrap JS (WAJIB untuk modal) -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- ✅ JAVASCRIPT SIDEBAR: Toggle Dropdown -->
+    <script>
+        // Toggle Dropdown Menu
+        function toggleDropdown(element) {
+            event.preventDefault();
+            const dropdown = element.nextElementSibling;
+            dropdown.classList.toggle('show');
+            element.classList.toggle('active');
+        }
+
+        // Auto-close dropdown when clicking outside
+        document.addEventListener('click', function (event) {
+            if (!event.target.closest('.sidebar-menu')) {
+                document.querySelectorAll('.dropdown-menu-custom').forEach(menu => {
+                    menu.classList.remove('show');
+                });
+                document.querySelectorAll('.dropdown-toggle').forEach(toggle => {
+                    toggle.classList.remove('active');
+                });
+            }
+        });
+    </script>
+
     @yield('scripts')
 </body>
 

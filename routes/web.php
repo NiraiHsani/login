@@ -5,7 +5,7 @@ use App\Http\Controllers\RencanaController;
 use App\Http\Controllers\PenerimaanController;
 use App\Http\Controllers\PenggunaanController;
 use App\Http\Controllers\MasterBahanController;
-use App\Http\Controllers\StokController;
+use App\Http\Controllers\LaporanJejakController;
 
 // =======================
 // MASTER DATA
@@ -49,15 +49,24 @@ Route::resource('penerimaan', PenerimaanController::class)
 // Tambah di routes/web.php
 Route::resource('penggunaan', \App\Http\Controllers\PenggunaanController::class);
 
-// Optional: Route khusus dari penerimaan
-Route::get('/penggunaan/from-penerimaan/{penerimaan_id}', [PenggunaanController::class, 'create'])
-    ->name('penggunaan.create.from-penerimaan');
-
-// Route untuk clone penggunaan ke stage pilihan user
+// Tambah di bawah route resource penggunaan
 Route::get('/penggunaan/clone/{from_id}/{to_type}', [PenggunaanController::class, 'createClone'])
     ->where('to_type', 'racik|kitchen|pemorsian|operasional')
     ->name('penggunaan.create.clone');
 
-// routes/web.php
-Route::get('/stok', [StokController::class, 'index'])->name('stok.index');
-Route::get('/stok/{id}', [StokController::class, 'detail'])->name('stok.detail');
+// Optional: Route khusus dari penerimaan
+Route::get('/penggunaan/from-penerimaan/{penerimaan_id}', [PenggunaanController::class, 'create'])
+    ->name('penggunaan.create.from-penerimaan');
+
+// Tambah di bawah route penggunaan
+Route::get('/laporan-jejak', [LaporanJejakController::class, 'index'])->name('laporan-jejak.index');
+Route::get('/laporan-jejak/{id}', [LaporanJejakController::class, 'detail'])->name('laporan-jejak.detail');
+// Form Penerimaan Harian
+Route::get('/laporan-jejak/form-penerimaan', [LaporanJejakController::class, 'formPenerimaan'])
+    ->name('laporan-jejak.form-penerimaan');
+    // Export Form Penerimaan Harian
+Route::get('/laporan-jejak/export-form-penerimaan', [LaporanJejakController::class, 'exportFormPenerimaan'])
+    ->name('laporan-jejak.export-form-penerimaan');
+
+Route::get('/laporan-jejak/{id}/export-pdf', [LaporanJejakController::class, 'exportPdf'])
+    ->name('laporan-jejak.export-pdf');

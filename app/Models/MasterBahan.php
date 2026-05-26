@@ -42,6 +42,53 @@ class MasterBahan extends Model
     }
     // app/Models/MasterBahan.php
 
+
+    // app/Models/MasterBahan.php
+    /**
+     * Hitung stok tersedia untuk tahap tertentu
+     * @param string $tahap: 'racik', 'kitchen', 'pemorsian'
+     */
+    public function getStokUntukTahap($tahap)
+    {
+        // Racik ambil dari stok bahan baku (gudang)
+        if ($tahap === 'racik') {
+            return $this->stok_tersedia ?? 0;
+        }
+
+        // Kitchen ambil dari total yang sudah diracik - yang sudah dipakai kitchen
+        if ($tahap === 'kitchen') {
+            $totalDariRacik = \App\Models\PenggunaanDetail::join('penggunaan', 'penggunaan_detail.penggunaan_id', '=', 'penggunaan.penggunaan_id')
+                ->where('penggunaan_detail.master_bahan_id', $this->master_bahan_id)
+                ->where('penggunaan.jenis_penggunaan', 'racik')
+                ->sum('penggunaan_detail.jumlah_digunakan');
+
+            $totalDipakaiKitchen = \App\Models\PenggunaanDetail::join('penggunaan', 'penggunaan_detail.penggunaan_id', '=', 'penggunaan.penggunaan_id')
+                ->where('penggunaan_detail.master_bahan_id', $this->master_bahan_id)
+                ->where('penggunaan.jenis_penggunaan', 'kitchen')
+                ->sum('penggunaan_detail.jumlah_digunakan');
+
+            return max(0, $totalDariRacik - $totalDipakaiKitchen);
+        }
+
+        // Pemorsian ambil dari total yang sudah dimasak - yang sudah diporsikan
+        if ($tahap === 'pemorsian') {
+            $totalDariKitchen = \App\Models\PenggunaanDetail::join('penggunaan', 'penggunaan_detail.penggunaan_id', '=', 'penggunaan.penggunaan_id')
+                ->where('penggunaan_detail.master_bahan_id', $this->master_bahan_id)
+                ->where('penggunaan.jenis_penggunaan', 'kitchen')
+                ->sum('penggunaan_detail.jumlah_digunakan');
+
+            $totalDipakaiPemorsian = \App\Models\PenggunaanDetail::join('penggunaan', 'penggunaan_detail.penggunaan_id', '=', 'penggunaan.penggunaan_id')
+                ->where('penggunaan_detail.master_bahan_id', $this->master_bahan_id)
+                ->where('penggunaan.jenis_penggunaan', 'pemorsian')
+                ->sum('penggunaan_detail.jumlah_digunakan');
+
+            return max(0, $totalDariKitchen - $totalDipakaiPemorsian);
+        }
+
+        // Default: pakai stok_tersedia biasa
+        return $this->stok_tersedia ?? 0;
+    }
+
     // Tambahkan method ini di class MasterBahan
     public function getStokTersediaAttribute()
     {

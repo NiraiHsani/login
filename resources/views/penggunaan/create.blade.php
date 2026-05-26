@@ -3,12 +3,12 @@
 @section('content')
     <div class="container-fluid py-4">
         <h3 class="fw-bold mb-4">
-            @if(isset($defaultJenis))
-                @if($defaultJenis === 'kitchen')
+            @if(isset($to_type))
+                @if($to_type === 'kitchen')
                     🍳 Input Penggunaan - Kitchen
-                @elseif($defaultJenis === 'pemorsian')
+                @elseif($to_type === 'pemorsian')
                     🍱 Input Penggunaan - Pemorsian
-                @elseif($defaultJenis === 'racik')
+                @elseif($to_type === 'racik')
                     🥕 Input Penggunaan - Racik
                 @else
                     🍳 Input Penggunaan Bahan
@@ -18,24 +18,21 @@
             @endif
         </h3>
 
-        {{-- Info Box untuk clarity --}}
-        @if(isset($defaultJenis))
-            <div class="alert alert-info rounded-3 mb-4">
-                <strong>ℹ️ Mode:</strong> 
-                @if($defaultJenis === 'kitchen')
-                    🍳 <strong>Kitchen (Masak)</strong> - Bahan dari tahap Racik akan diproses/dimasak
-                @elseif($defaultJenis === 'pemorsian')
-                    🍱 <strong>Pemorsian (Bagi Porsi)</strong> - Bahan siap santap dibagi ke wadah/porsi
-                @elseif($defaultJenis === 'racik')
-                    🥕 <strong>Racik (Persiapan)</strong> - Sortir, cuci, potong bahan baku
+        {{-- Info Box --}}
+        <div class="alert alert-info rounded-3 mb-4">
+            <strong>ℹ️ Mode:</strong> 
+            @if(isset($to_type))
+                @if($to_type === 'kitchen')
+                    🍳 <strong>Kitchen (Masak)</strong> - Data dari tahap Racik (read-only)
+                @elseif($to_type === 'pemorsian')
+                    🍱 <strong>Pemorsian (Bagi Porsi)</strong> - Data dari tahap sebelumnya (read-only)
+                @else
+                    🥕 <strong>Racik (Persiapan)</strong> - Input bahan baku dari gudang
                 @endif
-                
-                @if(isset($prefillDetails))
-                    <br><small>✅ Data otomatis diambil dari tahap sebelumnya. Silakan sesuaikan jumlah jika perlu.</small>
-                @endif
-            </div>
-        @endif
-
+            @else
+                🍳 <strong>Input Penggunaan Bahan</strong> - Pilih jenis di atas
+            @endif
+        </div>
         @if(isset($defaultJenis) && $defaultJenis === 'kitchen')
     <div class="alert alert-warning rounded-3 mb-4">
         <strong>⚠️ Catatan Penting:</strong>
@@ -133,42 +130,109 @@
                                     <th style="width: 15%;">Jumlah Digunakan <span class="text-danger">*</span></th>
                                     <th style="width: 10%;">Jumlah Retur</th>
                                     <th style="width: 10%;">Netto</th>
+                                    <th style="width: 10%;">Keterangan</th>
                                     <th style="width: 10%;">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr>
+                                {{-- ✅ PREFILL ROWS (Read-Only dari tahap sebelumnya) --}}
+                                @foreach($prefillDetails ?? [] as $i => $d)
+                                <tr class="table-light">
                                     <td>
-                                        <input type="text" list="bahan-datalist" class="form-control bahan-search rounded-3"
-                                            placeholder="🔍 Ketik atau pilih bahan..." onchange="updateStokDanSatuan(this)"
-                                            style="font-size: 1rem;">
-                                        <input type="hidden" name="detail[0][master_bahan_id]" class="bahan-id-hidden">
+                                        {{-- Nama Bahan: Readonly --}}
+                                        <input type="text" value="{{ $d['nama_bahan'] }}" 
+                                            class="form-control form-control-sm" 
+                                            readonly style="background:#f8f9fa; font-weight:600; cursor:not-allowed;">
+                                        <input type="hidden" name="detail[{{ $i }}][master_bahan_id]" value="{{ $d['master_bahan_id'] }}">
+                                        <input type="hidden" name="detail[{{ $i }}][parent_detail_id]" value="{{ $d['parent_detail_id'] ?? '' }}">
+                                        <small class="text-muted">🔗 Dari: {{ ucfirst($to_type ?? 'sebelumnya') }}</small>
                                     </td>
+                                    <td class="text-center">
+                                        {{-- Stok Tersedia: Tampilkan dari tahap sebelumnya --}}
+                                        <span class="text-muted">{{ number_format($d['jumlah_digunakan'], 2) }}</span>
+                                        <small class="text-muted d-block" style="font-size:9px;">{{ $d['satuan'] }}</small>
+                                    </td>
+                                    <td class="text-center">{{ $d['satuan'] }}</td>
+                                    <td>
+                                        {{-- Jumlah Digunakan: READ-ONLY --}}
+                                        <input type="number" step="0.01" 
+                                            name="detail[{{ $i }}][jumlah_digunakan]" 
+                                            value="{{ $d['jumlah_digunakan'] }}"
+                                            class="form-control form-control-sm" 
+                                            readonly style="background:#f8f9fa; cursor:not-allowed;">
+                                        <small class="text-muted" style="font-size:9px;">Dari tahap sebelumnya</small>
+                                    </td>
+                                    <td>
+                                        {{-- Jumlah Retur: EDITABLE --}}
+                                        <input type="number" step="0.01" 
+                                            name="detail[{{ $i }}][jumlah_retur]" 
+                                            value="{{ $d['jumlah_retur'] }}" 
+                                            class="form-control form-control-sm"
+                                            oninput="hitungNetto(this)">
+                                        <small class="text-muted" style="font-size:9px;">
+                                            💡 Satuan: {{ $d['satuan'] }}
+                                        </small>
+                                    </td>
+                                    <td class="netto-cell fw-bold text-center">
+                                        {{ number_format($d['jumlah_digunakan'] - $d['jumlah_retur'], 2) }}
+                                    </td>
+                                    <td>
+                                        {{-- Keterangan: EDITABLE --}}
+                                        <input type="text" name="detail[{{ $i }}][keterangan]" 
+                                            value="{{ $d['keterangan'] }}" 
+                                            class="form-control form-control-sm"
+                                            placeholder="Opsional">
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="text-muted small">🔗</span>
+                                    </td>
+                                </tr>
+                                @endforeach
+
+                                {{-- ✅ ROW DEFAULT KOSONG (untuk input manual) --}}
+                                <tr id="row-default">
+                                    <td>
+                                        <input type="text" list="bahan-datalist" 
+                                            class="form-control bahan-search rounded-3"
+                                            placeholder="🔍 Ketik atau pilih bahan..." 
+                                            onchange="updateStokDanSatuan(this)"
+                                            style="font-size: 1rem;">
+                                        <input type="hidden" name="detail[{{ count($prefillDetails ?? []) }}][master_bahan_id]" class="bahan-id-hidden">
                                     </td>
                                     <td class="stok-tersedia text-muted">-</td>
                                     <td class="satuan-cell text-center">-</td>
                                     <td>
-                                        <input type="number" step="0.01" name="detail[0][jumlah_digunakan]"
+                                        <input type="number" step="0.01" name="detail[{{ count($prefillDetails ?? []) }}][jumlah_digunakan]"
                                             class="form-control jumlah-input" required min="0.01"
                                             oninput="hitungNetto(this)" placeholder="0.00">
                                     </td>
                                     <td>
-                                        <input type="number" step="0.01" name="detail[0][jumlah_retur]"
+                                        <input type="number" step="0.01" name="detail[{{ count($prefillDetails ?? []) }}][jumlah_retur]"
                                             class="form-control retur-input" value="0" min="0" oninput="hitungNetto(this)">
                                     </td>
                                     <td class="netto-cell fw-bold text-center">0.00</td>
+                                    <td>
+                                        <input type="text" name="detail[{{ count($prefillDetails ?? []) }}][keterangan]" 
+                                            class="form-control form-control-sm"
+                                            placeholder="Opsional">
+                                    </td>
                                     <td class="text-center">
-                                        <button type="button" class="btn btn-danger btn-sm"
-                                            onclick="hapusRow(this)">🗑️</button>
+                                        <button type="button" class="btn btn-danger btn-sm" onclick="hapusRow(this)">🗑️</button>
                                     </td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
 
-                    <button type="button" class="btn btn-outline-primary btn-sm mt-2" id="add-row">
-                        ➕ Tambah Bahan
-                    </button>
+                    {{-- Setelah tabel --}}
+                    <div class="mt-3 pt-3 border-top">
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="add-new-material">
+                            ➕ Tambah Bahan Baru (Opsional)
+                        </button>
+                        <small class="text-muted d-block mt-1">
+                        Gunakan jika ada bahan tambahan yang tidak berasal dari tahap sebelumnya.
+                        </small>
+                    </div>
                 </div>
             </div>
 
@@ -179,175 +243,114 @@
         </form>
     </div>
 
-    <script>
-// ✅ FUNGSI GLOBAL (bisa dipanggil dari mana saja)
-function updateStokDanSatuan(input) {
-    let row = input.closest('tr');
-    let inputValue = input.value.trim();
-    let option = document.querySelector(`#bahan-datalist option[value="${inputValue}"]`);
-    
-    if (!option && inputValue.includes('(')) {
-        let namaMurni = inputValue.split(' (')[0];
-        option = document.querySelector(`#bahan-datalist option[data-nama-murni="${namaMurni}"]`);
-    }
-    
-    if (option) {
-        let stok = parseFloat(option.dataset.stok) || 0;
-        let satuan = option.dataset.satuan || 'pcs';
-        row.querySelector('.stok-tersedia').textContent = stok.toFixed(2) + ' ' + satuan;
-        row.querySelector('.satuan-cell').textContent = satuan;
-        row.querySelector('.bahan-id-hidden').value = option.dataset.id;
-    } else {
-        row.querySelector('.stok-tersedia').textContent = '-';
-        row.querySelector('.satuan-cell').textContent = '-';
-        row.querySelector('.bahan-id-hidden').value = '';
-    }
-}
-
-function hitungNetto(input) {
-    let row = input.closest('tr');
-    let digunakan = parseFloat(row.querySelector('.jumlah-input').value) || 0;
-    let retur = parseFloat(row.querySelector('.retur-input').value) || 0;
-    let netto = digunakan - retur;
-    row.querySelector('.netto-cell').textContent = netto.toFixed(2);
-}
-
-function hapusRow(btn) {
-    if (confirm('Hapus baris ini?')) {
-        btn.closest('tr').remove();
-    }
-}
-window.hapusRow = hapusRow; // Agar bisa dipanggil dari inline onclick
-
-// ✅ MAIN LOGIC: Jalankan setelah DOM ready
-document.addEventListener('DOMContentLoaded', function () {
-    let bahanData = @json($bahanJson ?? []);
-    
-    // Event listener untuk update stok
-    document.getElementById('tabel-penggunaan')?.addEventListener('change', function (e) {
-        if (e.target.classList.contains('bahan-search')) {
-            updateStokDanSatuan(e.target);
-        }
-    });
-
-    // Tambah row baru
-    document.getElementById('add-row')?.addEventListener('click', function () {
-        let index = document.querySelectorAll('#tabel-penggunaan tbody tr').length;
-        let row = `
-            <tr>
-                <td>
-                    <input type="text" list="bahan-datalist" 
-                           class="form-control bahan-search rounded-3"
-                           placeholder="🔍 Ketik atau pilih bahan..." 
-                           onchange="updateStokDanSatuan(this)"
-                           style="font-size: 1rem;">
-                    <input type="hidden" name="detail[${index}][master_bahan_id]" class="bahan-id-hidden">
-                </td>
-                <td class="stok-tersedia text-muted">-</td>
-                <td class="satuan-cell text-center">-</td>
-                <td>
-                    <input type="number" step="0.01" name="detail[${index}][jumlah_digunakan]" 
-                           class="form-control jumlah-input" required min="0.01" 
-                           oninput="hitungNetto(this)" placeholder="0.00">
-                </td>
-                <td>
-                    <input type="number" step="0.01" name="detail[${index}][jumlah_retur]" 
-                           class="form-control retur-input" value="0" min="0"
-                           oninput="hitungNetto(this)">
-                </td>
-                <td class="netto-cell fw-bold text-center">0.00</td>
-                <td class="text-center">
-                    <button type="button" class="btn btn-danger btn-sm" onclick="hapusRow(this)">🗑️</button>
-                </td>
-            </tr>`;
-        document.querySelector('#tabel-penggunaan tbody')?.insertAdjacentHTML('beforeend', row);
-    });
-});
-
-// ✅ PREFILL LOGIC: Langsung eksekusi jika ada data
-@if(isset($prefillDetails) && count($prefillDetails) > 0)
-(function() {
-    console.log('🔄 Prefill running...');
-    
-    // Hapus row default
-    let firstRow = document.querySelector('#tabel-penggunaan tbody tr:first-child');
-    if (firstRow) firstRow.remove();
-    
-    // Tambah row dari prefill
-    @foreach($prefillDetails as $i => $d)
-    (function() {
-        let index = {{ $i }};
-        let stokVal = {{ number_format($bahan->firstWhere('master_bahan_id', $d['master_bahan_id'])->stok_tersedia ?? 0, 2) }};
-        let satuanVal = "{{ $d['satuan'] }}";
-        let bahanNama = "{{ addslashes($d['nama_bahan']) }}";
-        let jumlahUsed = {{ $d['jumlah_digunakan'] }};
-        let jumlahRetur = {{ $d['jumlah_retur'] }};
-        let netto = {{ number_format($d['jumlah_digunakan'] - $d['jumlah_retur'], 2) }};
-        let masterBahanId = {{ $d['master_bahan_id'] }};
-        
-        let row = `
-            <tr>
-                <td>
-                    <input type="text" list="bahan-datalist" 
-                           class="form-control bahan-search rounded-3"
-                           value="${bahanNama}"
-                           onchange="updateStokDanSatuan(this)"
-                           placeholder="🔍 Ketik atau pilih bahan...">
-                    <input type="hidden" name="detail[${index}][master_bahan_id]" 
-                           class="bahan-id-hidden" value="${masterBahanId}">
-                </td>
-                <td class="stok-tersedia text-muted">${stokVal} ${satuanVal}</td>
-                <td class="satuan-cell text-center">${satuanVal}</td>
-                <td>
-                    <input type="number" step="0.01" name="detail[${index}][jumlah_digunakan]" 
-                           class="form-control jumlah-input" required min="0.01" 
-                           value="${jumlahUsed}"
-                           oninput="hitungNetto(this)">
-                </td>
-                <td>
-                    <input type="number" step="0.01" name="detail[${index}][jumlah_retur]" 
-                           class="form-control retur-input" value="${jumlahRetur}" min="0"
-                           oninput="hitungNetto(this)">
-                </td>
-                <td class="netto-cell fw-bold text-center">${netto}</td>
-                <td class="text-center">
-                    <button type="button" class="btn btn-danger btn-sm" onclick="hapusRow(this)">🗑️</button>
-                </td>
-            </tr>`;
-        
-        document.querySelector('#tabel-penggunaan tbody')?.insertAdjacentHTML('beforeend', row);
-        console.log('✅ Row ' + index + ' added: ' + bahanNama);
-    })();
-    @endforeach
-    
-    // ✅ PENTING: Update stok & satuan untuk semua row yang di-prefill
-    setTimeout(function() {
-        document.querySelectorAll('#tabel-penggunaan tbody tr').forEach((row, idx) => {
-            let input = row.querySelector('.bahan-search');
-            let hiddenId = row.querySelector('.bahan-id-hidden');
+   <script>
+        // ✅ FUNGSI GLOBAL (bisa dipanggil dari mana saja)
+        function updateStokDanSatuan(input) {
+            let row = input.closest('tr');
+            let inputValue = input.value.trim();
+            let option = document.querySelector(`#bahan-datalist option[value="${inputValue}"]`);
             
-            if (input && input.value && hiddenId && hiddenId.value) {
-                // Stok & satuan sudah di-set di HTML, tapi pastikan konsisten
-                console.log('✅ Validated row ' + idx + ': ' + input.value);
+            if (!option && inputValue.includes('(')) {
+                let namaMurni = inputValue.split(' (')[0];
+                option = document.querySelector(`#bahan-datalist option[data-nama-murni="${namaMurni}"]`);
             }
-        });
-        console.log('🎯 Prefill complete!');
-    }, 150);
-})();
-@endif
-</script>
+            
+            if (option) {
+                let stok = parseFloat(option.dataset.stok) || 0;
+                let satuan = option.dataset.satuan || 'pcs';
+                row.querySelector('.stok-tersedia').textContent = stok.toFixed(2) + ' ' + satuan;
+                row.querySelector('.satuan-cell').textContent = satuan;
+                row.querySelector('.bahan-id-hidden').value = option.dataset.id;
+            } else {
+                row.querySelector('.stok-tersedia').textContent = '-';
+                row.querySelector('.satuan-cell').textContent = '-';
+                row.querySelector('.bahan-id-hidden').value = '';
+            }
+        }
 
-    <!-- DATALIST UNTUK BAHAN (Stok muncul di dropdown) -->
+        function hitungNetto(input) {
+            let row = input.closest('tr');
+            let digunakanInput = row.querySelector('[name*="jumlah_digunakan"]');
+            let digunakan = parseFloat(digunakanInput?.value) || 0;
+            let retur = parseFloat(input.value) || 0;
+            let netto = digunakan - retur;
+            
+            // Update cell netto
+            let nettoCell = row.querySelector('.netto-cell');
+            if (nettoCell) {
+                nettoCell.textContent = netto.toFixed(2);
+            }
+        }
+
+        function hapusRow(btn) {
+            if (confirm('Hapus baris ini?')) {
+                btn.closest('tr').remove();
+            }
+        }
+        window.hapusRow = hapusRow;
+
+        // ✅ MAIN LOGIC: Jalankan setelah DOM ready
+        document.addEventListener('DOMContentLoaded', function () {
+            let bahanData = @json($bahanJson ?? []);
+            
+            // Event listener untuk update stok
+            document.getElementById('tabel-penggunaan')?.addEventListener('change', function (e) {
+                if (e.target.classList.contains('bahan-search')) {
+                    updateStokDanSatuan(e.target);
+                }
+            });
+
+            // Tambah row baru (bahan manual - opsional)
+            document.getElementById('add-new-material')?.addEventListener('click', function () {
+                let index = document.querySelectorAll('#tabel-penggunaan tbody tr').length;
+                let row = `
+                    <tr>
+                        <td>
+                            <input type="text" list="bahan-datalist" 
+                                class="form-control bahan-search rounded-3"
+                                placeholder="🔍 Ketik atau pilih bahan..." 
+                                onchange="updateStokDanSatuan(this)"
+                                style="font-size: 1rem;">
+                            <input type="hidden" name="detail[${index}][master_bahan_id]" class="bahan-id-hidden">
+                        </td>
+                        <td class="stok-tersedia text-muted">-</td>
+                        <td class="satuan-cell text-center">-</td>
+                        <td>
+                            <input type="number" step="0.01" name="detail[${index}][jumlah_digunakan]" 
+                                class="form-control jumlah-input" required min="0.01" 
+                                oninput="hitungNetto(this)" placeholder="0.00">
+                        </td>
+                        <td>
+                            <input type="number" step="0.01" name="detail[${index}][jumlah_retur]" 
+                                class="form-control retur-input" value="0" min="0"
+                                oninput="hitungNetto(this)">
+                        </td>
+                        <td class="netto-cell fw-bold text-center">0.00</td>
+                        <td>
+                            <input type="text" name="detail[${index}][keterangan]" class="form-control">
+                        </td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-danger btn-sm" onclick="hapusRow(this)">🗑️</button>
+                        </td>
+                    </tr>`;
+                document.querySelector('#tabel-penggunaan tbody')?.insertAdjacentHTML('beforeend', row);
+            });
+        });
+    </script>
+
+    <!-- DATALIST UNTUK BAHAN -->
     <datalist id="bahan-datalist">
         @foreach($bahan as $b)
             @php
                 $stok = number_format($b->stok_tersedia ?? 0, 2);
                 $satuan = $b->satuan->nama_satuan ?? 'pcs';
-                // Format: "Nama Bahan (Stok Satuan)" → muncul di dropdown
                 $displayValue = $b->nama_bahan . ' (' . $stok . ' ' . $satuan . ')';
             @endphp
-            <option value="{{ $displayValue }}" data-id="{{ $b->master_bahan_id }}" data-stok="{{ $b->stok_tersedia ?? 0 }}"
-                data-satuan="{{ $satuan }}" data-nama-murni="{{ $b->nama_bahan }}">
+            <option value="{{ $displayValue }}" 
+                    data-id="{{ $b->master_bahan_id }}" 
+                    data-stok="{{ $b->stok_tersedia ?? 0 }}"
+                    data-satuan="{{ $satuan }}" 
+                    data-nama-murni="{{ $b->nama_bahan }}">
         @endforeach
     </datalist>
 @endsection

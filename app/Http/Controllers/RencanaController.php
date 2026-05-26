@@ -54,16 +54,21 @@ class RencanaController extends Controller
     public function store(Request $request)
     {
         //  VALIDASI INPUT: Pastikan data yang masuk sesuai aturan
-        $request->validate([
-            'tanggal_mulai' => 'required|date',
-            'tanggal_selesai' => 'required|date',
-            'jumlah_porsi' => 'required|numeric|min:1',
-            'detail.*.bahan' => 'required|exists:master_bahan,master_bahan_id',
-            'detail.*.supplier' => 'required|exists:supplier,supplier_id',
-            'detail.*.qty' => 'required|numeric|min:0.01',
-            'detail.*.harga' => 'required|numeric|min:0',
-            'detail.*.satuan_id' => 'required|exists:satuan,satuan_id',
-        ]);
+        $request->validate(
+            [
+                'tanggal_mulai' => 'required|date',
+                'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai', // ✅ VALIDASI
+                'jumlah_porsi' => 'required|numeric|min:1',
+                'detail.*.bahan' => 'required|exists:master_bahan,master_bahan_id',
+                'detail.*.supplier' => 'required|exists:supplier,supplier_id',
+                'detail.*.qty' => 'required|numeric|min:0.01',
+                'detail.*.harga' => 'required|numeric|min:0',
+                'detail.*.satuan_id' => 'required|exists:satuan,satuan_id',
+            ],
+            [
+                'tanggal_selesai.after_or_equal' => '❌ Tanggal selesai tidak boleh lebih awal dari tanggal mulai!',
+            ]
+        );
 
         // DATABASE TRANSACTION: Pastikan semua data tersimpan atau tidak sama sekali (atomik)
         DB::beginTransaction();
@@ -145,16 +150,22 @@ class RencanaController extends Controller
 
     public function update(Request $request, $id)
     {
-        $request->validate([
-            'tanggal_mulai' => 'required|date',
-            'tanggal_selesai' => 'required|date',
-            'jumlah_porsi' => 'required|numeric',
-            'detail.*.bahan' => 'required',
-            'detail.*.supplier' => 'required',
-            'detail.*.qty' => 'required|numeric|min:1',
-            'detail.*.harga' => 'required|numeric|min:0',
-            'detail.*.satuan_id' => 'required',
-        ]);
+        $request->validate(
+            [
+                'tanggal_mulai' => 'required|date',
+                'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai', // ✅ VALIDASI
+                'jumlah_porsi' => 'required|numeric',
+                'detail.*.bahan' => 'required',
+                'detail.*.supplier' => 'required',
+                'detail.*.qty' => 'required|numeric|min:1',
+                'detail.*.harga' => 'required|numeric|min:0',
+                'detail.*.satuan_id' => 'required',
+            ]
+            ,
+            [
+                'tanggal_selesai.after_or_equal' => '❌ Tanggal selesai tidak boleh lebih awal dari tanggal mulai!',
+            ]
+        );
 
         DB::beginTransaction();
 

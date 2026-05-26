@@ -1,0 +1,330 @@
+<?php
+namespace App\Http\Controllers;
+
+use App\Models\MasterBahan;
+use App\Models\PenerimaanDetail;
+use App\Models\PenggunaanDetail;
+use App\Models\RencanaDetail;
+use Illuminate\Http\Request;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Support\Facades\DB;
+
+class LaporanJejakController extends Controller
+{
+    /**
+     * Halaman utama - List semua bahan
+     */
+    public function index()
+    {
+        $bahan = MasterBahan::where('is_active', 1)
+            ->with('satuan')
+            ->get()
+            ->map(function ($b) {
+                return [
+                    'id' => $b->master_bahan_id,
+                    'nama' => $b->nama_bahan,
+                    'satuan' => $b->satuan->nama_satuan ?? 'pcs',
+                    'stok' => $b->stok_tersedia,
+                ];
+            });
+
+        return view('laporan-jejak.index', compact('bahan'));
+    }
+
+    /**
+     * Detail jejak per bahan
+     */
+    public function detail($bahanId, Request $request)
+    {
+        $bahan = MasterBahan::with('satuan')->findOrFail($bahanId);
+
+        // Get filter dates
+        $tanggalDari = $request->input('tanggal_dari');
+        $tanggalSampai = $request->input('tanggal_sampai');
+
+        // Ambil semua pergerakan
+        $movements = $this->getMovementTimeline($bahanId, $tanggalDari, $tanggalSampai);
+
+        // Hitung ringkasan
+        $summary = $this->generateSummary($movements, $bahan);
+
+        // Deteksi anomali
+        $anomalies = $this->detectAnomalies($movements, $bahan);
+
+        return view('laporan-jejak.detail', compact(
+            'bahan',
+            'movements',
+            'summary',
+            'anomalies',
+            'tanggalDari',
+            'tanggalSampai'
+        ));
+    }
+
+    /**
+     * Get timeline pergerakan bahan dengan filter tanggal
+     */
+    private function getMovementTimeline($bahanId, $tanggalDari = null, $tanggalSampai = null)
+    {
+        $movements = collect();
+
+        // 1. Rencana
+        $rencanaQuery = RencanaDetail::where('master_bahan_id', $bahanId)->with('rencana', 'satuan', 'supplier');
+        if ($tanggalDari) {
+            $rencanaQuery->whereHas('rencana', function ($q) use ($tanggalDari) {
+                $q->where('tanggal_mulai', '>=', $tanggalDari);
+            });
+        }
+        if ($tanggalSampai) {
+            $rencanaQuery->whereHas('rencana', function ($q) use ($tanggalSampai) {
+                $q->where('tanggal_mulai', '<=', $tanggalSampai);
+            });
+        }
+
+        $rencana = $rencanaQuery->get()->map(fn($r) => [
+            'tanggal' => $r->rencana?->tanggal_mulai ?? $r->created_at ?? now(),
+            'jenis' => '📝 Rencana',
+            'kegiatan' => 'Rencana Dibuat',
+            'datang' => 0,
+            'dipakai' => 0,
+            'retur' => 0,
+            'jumlah' => $r->jumlah_rencana,
+            'satuan' => $r->satuan?->nama_satuan ?? 'pcs',
+            'user' => 'Sistem',
+            'supplier' => $r->supplier?->nama_supplier ?? '-',
+            'keterangan' => "Rencana: " . ($r->rencana?->no_nota ?? '-') .
+                " | Supplier: " . ($r->supplier?->nama_supplier ?? '-'),
+            'status' => 'planned',
+            'saldo' => 0,
+        ]);
+
+        $movements = $movements->concat($rencana);
+
+        // 2. Penerimaan
+        $penerimaanQuery = PenerimaanDetail::where('master_bahan_id', $bahanId)
+            ->with('penerimaan', 'bahan.satuan', 'supplier');
+        if ($tanggalDari) {
+            $penerimaanQuery->whereHas('penerimaan', function ($q) use ($tanggalDari) {
+                $q->where('tanggal_penerimaan', '>=', $tanggalDari);
+            });
+        }
+        if ($tanggalSampai) {
+            $penerimaanQuery->whereHas('penerimaan', function ($q) use ($tanggalSampai) {
+                $q->where('tanggal_penerimaan', '<=', $tanggalSampai);
+            });
+        }
+
+        $penerimaan = $penerimaanQuery->get()->map(fn($p) => [
+            'tanggal' => $p->penerimaan?->tanggal_penerimaan ?? now(),
+            'jenis' => '📦 Penerimaan',
+            'kegiatan' => 'Barang Diterima',
+            'datang' => $p->jumlah_baik,
+            'dipakai' => 0,
+            'retur' => $p->jumlah_rusak, // ✅ RETUR DI PENERIMAAN
+            'jumlah' => $p->jumlah_baik,
+            'satuan' => $p->bahan?->satuan?->nama_satuan ?? 'pcs',
+            'user' => $p->penerimaan?->dibuat_oleh ?? 'Logistik',
+            'supplier' => $p->supplier?->nama_supplier ?? '-',
+            'keterangan' => "Supplier: " . ($p->supplier?->nama_supplier ?? '-') .
+                " | Nota: " . ($p->penerimaan?->nomor_nota ?? '-') .
+                " | Datang: {$p->jumlah_datang}kg | Rusak: {$p->jumlah_rusak}kg",
+            'status' => 'received',
+            'saldo' => 0,
+        ]);
+
+        $movements = $movements->concat($penerimaan);
+
+        // 3. Penggunaan (Racik, Kitchen, Pemorsian)
+        $penggunaanQuery = PenggunaanDetail::where('master_bahan_id', $bahanId)
+            ->with('penggunaan', 'bahan.satuan');
+        if ($tanggalDari) {
+            $penggunaanQuery->whereHas('penggunaan', function ($q) use ($tanggalDari) {
+                $q->where('tanggal_penggunaan', '>=', $tanggalDari);
+            });
+        }
+        if ($tanggalSampai) {
+            $penggunaanQuery->whereHas('penggunaan', function ($q) use ($tanggalSampai) {
+                $q->where('tanggal_penggunaan', '<=', $tanggalSampai);
+            });
+        }
+
+        $penggunaan = $penggunaanQuery->get()->map(fn($p) => [
+            'tanggal' => $p->penggunaan?->tanggal_penggunaan ?? now(),
+            'jenis' => '🍳 ' . ucfirst($p->penggunaan?->jenis_penggunaan ?? 'penggunaan'),
+            'kegiatan' => ucfirst($p->penggunaan?->jenis_penggunaan ?? 'Digunakan'),
+            'datang' => 0,
+            'dipakai' => $p->jumlah_digunakan,
+            'retur' => $p->jumlah_retur ?? 0, // ✅ RETUR DI PENGGUNAAN
+            'jumlah' => $p->jumlah_digunakan,
+            'satuan' => $p->bahan?->satuan?->nama_satuan ?? 'pcs',
+            'user' => $p->penggunaan?->dicatat_oleh ?? 'Dapur',
+            'supplier' => '-',
+            'keterangan' => "Porsi: " . ($p->penggunaan?->jumlah_porsi ?? '-') .
+                " | Dipakai: {$p->jumlah_digunakan}kg | Retur: {$p->jumlah_retur}kg | " .
+                ($p->keterangan ?? '-'),
+            'status' => 'used',
+            'saldo' => 0,
+        ]);
+
+        $movements = $movements->concat($penggunaan);
+
+        // Hitung saldo berjalan
+        $saldo = 0;
+        $movements = $movements->sortBy('tanggal')->map(function ($m) use (&$saldo) {
+            $saldo += ($m['datang'] - $m['dipakai']);
+            $m['saldo'] = $saldo;
+            return $m;
+        })->values();
+
+        return $movements;
+    }
+    /**
+     * Generate ringkasan pintar
+     */
+    private function generateSummary($movements, $bahan)
+    {
+        $rencana = $movements->where('jenis', '📝 Rencana')->first();
+        $penerimaan = $movements->where('jenis', '📦 Penerimaan')->first();
+        $penggunaan = $movements->where('status', 'used');
+
+        // ✅ Pastikan nilai default 0 jika null
+        $totalDipakai = $penggunaan->sum('jumlah') ?? 0;
+        $totalRetur = $penggunaan->sum('retur') ?? 0;
+        $sisaAkhir = ($penerimaan['jumlah'] ?? 0) - $totalDipakai + $totalRetur;
+
+        // Hitung variansi
+        $variansi = 0;
+        if ($rencana && $penerimaan) {
+            $variansi = ($penerimaan['jumlah'] ?? 0) - ($rencana['jumlah'] ?? 0);
+        }
+
+        // Tentukan status
+        $status = '🟢 AKUNTABEL';
+        $rencanaQty = $rencana['jumlah'] ?? 0;
+        if ($rencanaQty > 0) {
+            if (abs($variansi) > $rencanaQty * 0.1) {
+                $status = '🟡 PERLU REVIEW';
+            }
+            if (abs($variansi) > $rencanaQty * 0.2) {
+                $status = '🔴 PERLU INVESTIGASI';
+            }
+        }
+
+        // ✅ FIX: Ambil info porsi dari penggunaan terakhir (jangan di-sum string!)
+        $lastPenggunaan = $penggunaan->last();
+        $infoPorsi = $lastPenggunaan ? "Porsi: {$lastPenggunaan['keterangan']}" : '-';
+
+        return [
+            'rencana' => $rencana['jumlah'] ?? 0,
+            'diterima' => $penerimaan['jumlah'] ?? 0,
+            'dipakai' => $totalDipakai,
+            'sisa' => max(0, $sisaAkhir),
+            'variansi' => $variansi,
+            'status' => $status,
+            'catatan_penerimaan' => $variansi < 0
+                ? "Short " . abs($variansi) . " {$bahan->satuan->nama_satuan} (Supplier)"
+                : "Sesuai target",
+            // ✅ FIX: Gunakan totalDipakai yang sudah dihitung, bukan sum('keterangan')
+            'catatan_pemakaian' => $totalDipakai > 0
+                ? "Total dipakai: {$totalDipakai} {$bahan->satuan->nama_satuan} → Sesuai standar"
+                : "Belum ada pemakaian",
+        ];
+    }
+
+    public function exportPdf(Request $request, $bahanId)
+    {
+        $bahan = MasterBahan::with('satuan')->findOrFail($bahanId);
+
+        // Ambil data sesuai filter
+        $movements = $this->getMovementTimeline($bahanId, $request->tanggal_dari, $request->tanggal_sampai);
+
+        // Filter hanya data PENERIMAAN untuk form ini
+        $receipts = $movements->where('jenis', '📦 Penerimaan')->map(fn($m) => [
+            'nama' => $bahan->nama_bahan,
+            'qty' => $m['jumlah'],
+            'satuan' => strtoupper($m['satuan']),
+            'supplier' => $m['supplier'] ?? '-',
+            'keterangan' => $m['keterangan'] ?? '-',
+        ])->values();
+
+        $pdf = Pdf::loadView('laporan-jejak.pdf-form', [
+            'items' => $receipts,
+            'docNumber' => '05/FPBB/SIDANEGARA/' . now()->format('mY') . '/' . rand(100, 999),
+            'bahan' => $bahan,
+        ])->setPaper('A4', 'landscape');
+
+        return $pdf->download('Form_Penerimaan_' . $bahan->nama_bahan . '_' . now()->format('Ymd') . '.pdf');
+    }
+
+    /**
+     * Deteksi anomali
+     */
+    private function detectAnomalies($movements, $bahan)
+    {
+        $anomalies = [];
+
+        // Cek shortage penerimaan
+        $penerimaan = $movements->where('jenis', '📦 Penerimaan')->first();
+        if ($penerimaan && isset($penerimaan['shortage']) && $penerimaan['shortage'] > 0) {
+            $anomalies[] = [
+                'jenis' => 'Penerimaan',
+                'deskripsi' => "Short {$penerimaan['shortage']} {$bahan->satuan->nama_satuan}",
+                'kategori' => 'Supplier Short',
+                'status' => '✅ Selesai',
+            ];
+        }
+
+        // Cek penggunaan di luar toleransi
+        // (Bisa ditambahkan logic sesuai kebutuhan)
+
+        return $anomalies;
+    }
+
+    /**
+ * Export Form Penerimaan PDF
+ */
+public function exportFormPenerimaan(Request $request)
+{
+    $tanggal = $request->input('tanggal', now()->format('Y-m-d'));
+    
+    // Ambil SEMUA penerimaan pada tanggal tersebut
+    $items = PenerimaanDetail::whereHas('penerimaan', function($q) use ($tanggal) {
+            $q->where('tanggal_penerimaan', $tanggal);
+        })
+        ->with(['penerimaan', 'bahan.satuan', 'supplier'])
+        ->get()
+        ->map(fn($p) => [
+            'nama_bahan' => $p->bahan->nama_bahan,
+            'qty' => $p->jumlah_baik,
+            'satuan' => strtoupper($p->bahan->satuan->nama_satuan ?? 'PCS'),
+            'jumlah_sesuai' => $p->jumlah_datang == $p->jumlah_baik ? '✓' : '',
+            'jumlah_tidak' => $p->jumlah_datang != $p->jumlah_baik ? '✓' : '',
+            'kondisi_baik' => $p->jumlah_rusak == 0 ? '✓' : '',
+            'kondisi_rusak' => $p->jumlah_rusak > 0 ? '✓' : '',
+            'nota_ada' => !empty($p->penerimaan->nomor_nota) ? '✓' : '',
+            'nota_tidak' => empty($p->penerimaan->nomor_nota) ? '✓' : '',
+            'supplier' => $p->supplier->nama_supplier ?? '-',
+            'penerima' => $p->penerimaan->dibuat_oleh ?? 'Logistik',
+            'keterangan' => "Nota: {$p->penerimaan->nomor_nota} | Datang: {$p->jumlah_datang} | Rusak: {$p->jumlah_rusak}",
+        ]);
+    
+    $data = [
+        'tanggal' => \Carbon\Carbon::parse($tanggal)->translatedFormat('l, d F Y'),
+        'docNumber' => '05/FPBB/SIDANEGARA/' . now()->format('mY') . '/' . rand(100,999),
+        'items' => $items,
+        'totalItems' => $items->count(),
+    ];
+    
+    $pdf = Pdf::loadView('laporan-jejak.form-penerimaan-pdf', $data)
+        ->setPaper('A4', 'landscape');
+    
+    return $pdf->download('Form_Penerimaan_' . now()->format('Ymd') . '.pdf');
+}
+/**
+ * Halaman Form Penerimaan (Harian)
+ */
+public function formPenerimaan()
+{
+    return view('laporan-jejak.form-penerimaan');
+}
+}

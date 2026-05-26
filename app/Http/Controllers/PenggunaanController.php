@@ -94,24 +94,29 @@ class PenggunaanController extends Controller
                 'detail.*.master_bahan_id' => 'required|exists:master_bahan,master_bahan_id',
                 'detail.*.jumlah_digunakan' => 'required|numeric|min:0.01',
                 'detail.*.jumlah_retur' => 'nullable|numeric|min:0',
+                'detail.*.keterangan' => 'nullable|string|max:99', // Tambah ini
             ]);
 
             \Log::info('Validasi sukses');
 
-            // validasi stok
-        foreach ($validated['detail'] as $d) {
-            $bahan = MasterBahan::find($d['master_bahan_id']);
-            $stokTersedia = $bahan->stok_tersedia;
-            
-            if ($d['jumlah_digunakan'] > $stokTersedia) {
-                // ✅ RETAIN DATA: Simpan input user ke session
-                return back()
-                    ->withInput() // Retain all input
-                    ->with('error', "❌ Stok {$bahan->nama_bahan} tidak cukup!<br>
-                        Tersedia: <strong>{$stokTersedia} {$bahan->satuan->nama_satuan}</strong><br>
-                        Dipakai: <strong>{$d['jumlah_digunakan']} {$bahan->satuan->nama_satuan}</strong>");
+            // validasi stok berdasarkan tahap
+            // Di dalam method store(), bagian validasi stok:
+
+            foreach ($validated['detail'] as $d) {
+                $bahan = MasterBahan::find($d['master_bahan_id']);
+
+                // ✅ Validasi stok berdasarkan jenis_penggunaan
+                $stokTersedia = $bahan->stok_tersedia ?? 0;
+
+                if ($d['jumlah_digunakan'] > $stokTersedia) {
+                    return back()->withInput()->with(
+                        'error',
+                        "❌ Stok {$bahan->nama_bahan} tidak cukup!<br>
+            Tersedia: <strong>{$stokTersedia} {$bahan->satuan->nama_satuan}</strong><br>
+            Dipakai: <strong>{$d['jumlah_digunakan']} {$bahan->satuan->nama_satuan}</strong>"
+                    );
+                }
             }
-        }
 
             DB::beginTransaction();
 
@@ -132,6 +137,9 @@ class PenggunaanController extends Controller
                     'master_bahan_id' => $d['master_bahan_id'],
                     'jumlah_digunakan' => $d['jumlah_digunakan'],
                     'jumlah_retur' => $d['jumlah_retur'] ?? 0,
+                    'parent_detail_id' => $d['parent_detail_id'] ?? null,
+                    'is_inherited' => isset($d['parent_detail_id']) ? 1 : 0,
+                    'keterangan' => $d['keterangan'] ?? null,
                 ]);
             }
 
@@ -144,9 +152,9 @@ class PenggunaanController extends Controller
                 ->with('success', '✅ Penggunaan berhasil disimpan!');
 
         } catch (\Illuminate\Validation\ValidationException $e) {
-        \Log::error('Validasi gagal: ' . json_encode($e->errors()));
-        // RETAIN DATA: Laravel otomatis retain input dengan withInput()
-        return back()->withInput()->withErrors($e->errors());
+            \Log::error('Validasi gagal: ' . json_encode($e->errors()));
+            // RETAIN DATA: Laravel otomatis retain input dengan withInput()
+            return back()->withInput()->withErrors($e->errors());
 
         } catch (\Exception $e) {
             DB::rollback();
@@ -184,12 +192,9 @@ class PenggunaanController extends Controller
 
         return view('penggunaan.show', compact('penggunaan', 'availableNextStages'));
     }
+
     /**
-     * Create form dengan pre-fill dari usage sebelumnya
-     * URL: /penggunaan/clone/{from_id}/{to_type}
-     */
-    /**
-     * Create form dengan pre-fill dari usage sebelumnya
+     * Create form dengan pre-fill READ-ONLY dari usage sebelumnya
      * URL: /penggunaan/clone/{from_id}/{to_type}
      */
     public function createClone($from_id, $to_type, $penerimaan_id = null)
@@ -204,22 +209,29 @@ class PenggunaanController extends Controller
         // 2. Ambil usage sumber
         $source = Penggunaan::with('details.bahan.satuan')->findOrFail($from_id);
 
-        // 3. ✅ Ambil bahan aktif + satuan (SEBAGAI COLLECTION OF MODELS)
-        $bahan = \App\Models\MasterBahan::where('is_active', 1)
-            ->with('satuan')
-            ->get(); // ✅ JANGAN di-map ke array di sini!
-
-        // 4. Pre-fill details dari source usage
+        // 3. Pre-fill details (SEMUA READ-ONLY kecuali retur & keterangan)
         $prefillDetails = $source->details->map(fn($d) => [
             'master_bahan_id' => $d->master_bahan_id,
             'nama_bahan' => $d->bahan->nama_bahan,
+            'stok_tersedia' => $d->jumlah_digunakan - ($d->jumlah_retur ?? 0),
             'satuan' => $d->bahan->satuan->nama_satuan ?? 'pcs',
-            'jumlah_digunakan' => $d->jumlah_digunakan,
-            'jumlah_retur' => 0,
-            'keterangan' => $d->keterangan,
+            'jumlah_digunakan' => $d->jumlah_digunakan, // ✅ READ-ONLY
+            'jumlah_retur' => $d->jumlah_retur ?? 0,    // ✅ Editable
+            'keterangan' => $d->keterangan,              // ✅ Editable
+            'parent_detail_id' => $d->penggunaan_detail_id, // ✅ Untuk tracking
+            'is_readonly' => true, // ✅ Flag untuk view
         ])->values();
 
-        // 5. Prepare data untuk view
+        // 4. Prepare data lain
+        $bahan = \App\Models\MasterBahan::where('is_active', 1)->with('satuan')->get();
+
+        $bahanJson = $bahan->map(fn($b) => [
+            'id' => $b->master_bahan_id,
+            'nama' => $b->nama_bahan,
+            'satuan' => $b->satuan->nama_satuan ?? 'pcs',
+            'stok' => $b->stok_tersedia ?? 0,
+        ]);
+
         $jenisList = [
             'racik' => '🥕 Racik (Sortir, Cuci, Potong)',
             'kitchen' => '🍳 Kitchen (Masak)',
@@ -231,23 +243,16 @@ class PenggunaanController extends Controller
             ? \App\Models\Penerimaan::find($penerimaan_id)?->tanggal_penerimaan
             : date('Y-m-d');
 
-        // 6. ✅ Build bahanJson DARI COLLECTION OF MODELS (bukan array)
-        $bahanJson = $bahan->map(fn($b) => [
-            'id' => $b->master_bahan_id,      // ✅ $b adalah Model, bisa akses property
-            'nama' => $b->nama_bahan,
-            'satuan' => $b->satuan->nama_satuan ?? 'pcs',
-            'stok' => $b->stok_tersedia ?? 0, // ✅ Accessor jalan
-        ]);
-
-        // 7. Return view create dengan pre-fill
+        // 5. Return view
         return view('penggunaan.create', compact(
-            'bahan',           //Collection of Models (untuk datalist di view)
+            'bahan',
             'jenisList',
             'tanggalDefault',
             'penerimaan_id',
-            'bahanJson',       // Array of Arrays (untuk JavaScript)
+            'bahanJson',
             'to_type',
-            'prefillDetails'
+            'prefillDetails',
+            'source',
         ));
     }
 }

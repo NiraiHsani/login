@@ -16,16 +16,23 @@
 
             <!-- ========== HEADER: Info Rencana + No. Nota ========== -->
             <div class="row g-3">
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold">📅 Tanggal Mulai</label>
-                    <input type="date" name="tanggal_mulai" class="form-control form-control-lg"
-                        value="{{ $rencana->tanggal_mulai }}" required>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold">📅 Tanggal Selesai</label>
-                    <input type="date" name="tanggal_selesai" class="form-control form-control-lg"
-                        value="{{ $rencana->tanggal_selesai }}" required>
-                </div>
+                <!-- Tanggal Mulai -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">📅 Tanggal Mulai</label>
+                        <input type="date" name="tanggal_mulai" id="tanggal_mulai" 
+                            class="form-control form-control-lg" 
+                            value="{{ old('tanggal_mulai', $rencana->tanggal_mulai) }}"
+                            required>
+                    </div>
+
+                    <!-- Tanggal Selesai -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">📅 Tanggal Selesai</label>
+                        <input type="date" name="tanggal_selesai" id="tanggal_selesai" 
+                            class="form-control form-control-lg" 
+                            value="{{ old('tanggal_selesai', $rencana->tanggal_selesai) }}"
+                            required>
+                    </div>
                 <div class="col-md-4">
                     <label class="form-label fw-semibold">🍽️ Jumlah Porsi</label>
                     <input type="number" name="jumlah_porsi" class="form-control form-control-lg"
@@ -348,21 +355,59 @@
         });
 
         /**
- * ❌ FUNGSI KONFIRMASI BATAL
- * 
- * Tujuan: Mencegah user tidak sengaja klik "Batal" saat sedang edit.
- * Cara kerja:
- * 1. Muncul popup browser: "Yakin ingin batal? Perubahan belum disimpan."
- * 2. Jika user klik "OK" → redirect ke halaman index (rencana.index)
- * 3. Jika user klik "Cancel" → popup tutup, user tetap di form edit
- */
-function konfirmasiBatal() {
-    // Confirm adalah fungsi bawaan browser untuk popup Yes/No
-    if (confirm('⚠️ Yakin ingin batal?\n\nPerubahan yang belum disimpan akan hilang.')) {
-        // Jika user klik "OK", arahkan ke halaman index rencana
-        window.location.href = "{{ route('rencana.index') }}";
+         * Tujuan: Mencegah user tidak sengaja klik "Batal" saat sedang edit.
+         * Cara kerja:
+         * 1. Muncul popup browser: "Yakin ingin batal? Perubahan belum disimpan."
+         * 2. Jika user klik "OK" → redirect ke halaman index (rencana.index)
+         * 3. Jika user klik "Cancel" → popup tutup, user tetap di form edit
+         */
+        function konfirmasiBatal() {
+            // Confirm adalah fungsi bawaan browser untuk popup Yes/No
+            if (confirm('⚠️ Yakin ingin batal?\n\nPerubahan yang belum disimpan akan hilang.')) {
+                // Jika user klik "OK", arahkan ke halaman index rencana
+                window.location.href = "{{ route('rencana.index') }}";
+            }
+            // Jika user klik "Cancel", tidak ada yang terjadi (tetap di halaman ini)
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+    const tanggalMulai = document.getElementById('tanggal_mulai');
+    const tanggalSelesai = document.getElementById('tanggal_selesai');
+    
+    // Fungsi update min date untuk tanggal_selesai
+    function updateMinTanggalSelesai() {
+        if (tanggalMulai.value) {
+            // Set min attribute tanggal_selesai = tanggal_mulai
+            tanggalSelesai.setAttribute('min', tanggalMulai.value);
+            
+            // Jika tanggal_selesai < tanggal_mulai, auto-adjust
+            if (tanggalSelesai.value && tanggalSelesai.value < tanggalMulai.value) {
+                tanggalSelesai.value = tanggalMulai.value;
+            }
+        }
     }
-    // Jika user klik "Cancel", tidak ada yang terjadi (tetap di halaman ini)
-}
+    
+    // Event listener: Saat tanggal_mulai berubah
+    tanggalMulai.addEventListener('change', function() {
+        updateMinTanggalSelesai();
+        
+        // Di mode EDIT: Update max tanggal_mulai jika tanggal_selesai sudah ada
+        if (tanggalSelesai.value) {
+            tanggalMulai.setAttribute('max', tanggalSelesai.value);
+        }
+    });
+    
+    // Event listener: Saat tanggal_selesai berubah
+    tanggalSelesai.addEventListener('change', function() {
+        if (this.value && tanggalMulai.value && this.value < tanggalMulai.value) {
+            alert('❌ Tanggal selesai tidak boleh lebih awal dari tanggal mulai!');
+            this.value = '';
+            this.focus();
+        }
+    });
+    
+    // Jalankan saat halaman load
+    updateMinTanggalSelesai();
+});
     </script>
 @endsection

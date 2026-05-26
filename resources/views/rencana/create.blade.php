@@ -11,15 +11,25 @@
 
             <!-- ========== HEADER: Info Umum Rencana ========== -->
             <div class="row g-3">
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold">📅 Tanggal Mulai</label>
-                    <input type="date" name="tanggal_mulai" class="form-control form-control-lg" value="{{ date('Y-m-d') }}"
-                        required>
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold">📅 Tanggal Selesai</label>
-                    <input type="date" name="tanggal_selesai" class="form-control form-control-lg" required>
-                </div>
+                <!-- Tanggal Mulai -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">📅 Tanggal Mulai</label>
+                        <input type="date" name="tanggal_mulai" id="tanggal_mulai" 
+                            class="form-control form-control-lg" 
+                            value="{{ date('Y-m-d') }}"
+                            required>
+                        <small class="text-muted">💡 Tanggal mulai tidak boleh di masa lalu</small>
+                    </div>
+
+                    <!-- Tanggal Selesai -->
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">📅 Tanggal Selesai</label>
+                        <input type="date" name="tanggal_selesai" id="tanggal_selesai" 
+                            class="form-control form-control-lg" 
+                            min="{{ date('Y-m-d') }}"
+                            required>
+                        <small class="text-muted">💡 Harus sama atau setelah tanggal mulai</small>
+                    </div>
                 <div class="col-md-4">
                     <label class="form-label fw-semibold">🍽️ Jumlah Porsi</label>
                     <input type="number" name="jumlah_porsi" class="form-control form-control-lg" placeholder="Contoh: 2100"
@@ -59,9 +69,9 @@
                                 <datalist id="bahan-list-0">
                                     @foreach($bahan as $b)
                                         <!-- 
-                                                    value: teks yang muncul di dropdown 
-                                                    data-*: menyimpan metadata untuk diambil saat dipilih 
-                                                -->
+                                                            value: teks yang muncul di dropdown 
+                                                            data-*: menyimpan metadata untuk diambil saat dipilih 
+                                                        -->
                                         <option value="{{ $b->nama_bahan }}" data-id="{{ $b->master_bahan_id }}"
                                             data-satuan-hint="{{ $b->satuan->nama_satuan ?? '' }}">
                                     @endforeach
@@ -264,8 +274,8 @@
             let datalistOptions = '';
             @foreach($bahan as $b)
                 datalistOptions += `<option value="{{ $b->nama_bahan }}" 
-                    data-id="{{ $b->master_bahan_id }}"
-                    data-satuan-hint="{{ $b->satuan->nama_satuan ?? '' }}">`;
+                            data-id="{{ $b->master_bahan_id }}"
+                            data-satuan-hint="{{ $b->satuan->nama_satuan ?? '' }}">`;
             @endforeach
 
             // 🏪 OPTIONS SUPPLIER (dropdown biasa)
@@ -282,64 +292,64 @@
 
             //  TEMPLATE BARIS BARU (dengan searchable bahan)
             let row = `
-        <tr>
-            <!-- Bahan: Searchable -->
-            <td>
-                <input type="text" 
-                       name="detail[${index}][bahan_nama]" 
-                       class="form-control form-control-sm bahan-search"
-                       list="bahan-list-${index}"
-                       placeholder="Ketik nama bahan..."
-                       autocomplete="off"
-                       data-index="${index}"
-                       oninput="filterBahan(this)"
-                       onchange="pilihBahanDariDatalist(this)">
-                <input type="hidden" name="detail[${index}][bahan]" class="bahan-id-hidden">
-                <datalist id="bahan-list-${index}">${datalistOptions}</datalist>
-                <small class="text-muted satuan-hint">💡 Satuan saran: <span>-</span></small>
-            </td>
+            <tr>
+                <!-- Bahan: Searchable -->
+                <td>
+                    <input type="text" 
+                           name="detail[${index}][bahan_nama]" 
+                           class="form-control form-control-sm bahan-search"
+                           list="bahan-list-${index}"
+                           placeholder="Ketik nama bahan..."
+                           autocomplete="off"
+                           data-index="${index}"
+                           oninput="filterBahan(this)"
+                           onchange="pilihBahanDariDatalist(this)">
+                    <input type="hidden" name="detail[${index}][bahan]" class="bahan-id-hidden">
+                    <datalist id="bahan-list-${index}">${datalistOptions}</datalist>
+                    <small class="text-muted satuan-hint">💡 Satuan saran: <span>-</span></small>
+                </td>
 
-            <!-- Supplier: Dropdown biasa -->
-            <td>
-                <select name="detail[${index}][supplier]" class="form-select form-select-sm" required>
-                    <option value="">- Pilih Supplier -</option>
-                    ${optionsSupplier}
-                </select>
-            </td>
+                <!-- Supplier: Dropdown biasa -->
+                <td>
+                    <select name="detail[${index}][supplier]" class="form-select form-select-sm" required>
+                        <option value="">- Pilih Supplier -</option>
+                        ${optionsSupplier}
+                    </select>
+                </td>
 
-            <!-- Qty -->
-            <td>
-                <input type="number" step="0.01" name="detail[${index}][qty]" 
-                       class="form-control form-control-sm" placeholder="0.5" min="0.01"
-                       oninput="hitungSubtotal(this.closest('tr'))" required>
-            </td>
+                <!-- Qty -->
+                <td>
+                    <input type="number" step="0.01" name="detail[${index}][qty]" 
+                           class="form-control form-control-sm" placeholder="0.5" min="0.01"
+                           oninput="hitungSubtotal(this.closest('tr'))" required>
+                </td>
 
-            <!-- Satuan: Dropdown manual (fleksibel) -->
-            <td>
-                <select name="detail[${index}][satuan_id]" class="form-select form-select-sm satuan-select" required>
-                    <option value="">- Pilih -</option>
-                    ${optionsSatuan}
-                </select>
-            </td>
+                <!-- Satuan: Dropdown manual (fleksibel) -->
+                <td>
+                    <select name="detail[${index}][satuan_id]" class="form-select form-select-sm satuan-select" required>
+                        <option value="">- Pilih -</option>
+                        ${optionsSatuan}
+                    </select>
+                </td>
 
-            <!-- Harga: Format Rupiah -->
-            <td>
-                <input type="text" name="detail[${index}][harga_display]" 
-                       class="form-control form-control-sm harga-input"
-                       placeholder="80.000" oninput="formatRupiah(this)" required>
-                <input type="hidden" name="detail[${index}][harga]" class="harga-clean">
-            </td>
+                <!-- Harga: Format Rupiah -->
+                <td>
+                    <input type="text" name="detail[${index}][harga_display]" 
+                           class="form-control form-control-sm harga-input"
+                           placeholder="80.000" oninput="formatRupiah(this)" required>
+                    <input type="hidden" name="detail[${index}][harga]" class="harga-clean">
+                </td>
 
-            <!-- Subtotal -->
-            <td>
-                <input type="text" class="subtotal form-control form-control-sm" readonly placeholder="0">
-            </td>
+                <!-- Subtotal -->
+                <td>
+                    <input type="text" class="subtotal form-control form-control-sm" readonly placeholder="0">
+                </td>
 
-            <!-- Hapus -->
-            <td class="text-center">
-                <button type="button" class="btn btn-danger btn-sm" onclick="hapusBaris(this)">🗑️</button>
-            </td>
-        </tr>`;
+                <!-- Hapus -->
+                <td class="text-center">
+                    <button type="button" class="btn btn-danger btn-sm" onclick="hapusBaris(this)">🗑️</button>
+                </td>
+            </tr>`;
 
             table.insertAdjacentHTML('beforeend', row);
             index++;
@@ -348,6 +358,53 @@
         //  INIT: Hitung total saat halaman load (jika ada data lama)
         document.addEventListener('DOMContentLoaded', function () {
             hitungTotal();
+        });
+
+        /**
+    * VALIDASI TANGGAL: Auto-disable tanggal tidak valid
+    */
+        document.addEventListener('DOMContentLoaded', function () {
+            const tanggalMulai = document.querySelector('input[name="tanggal_mulai"]');
+            const tanggalSelesai = document.querySelector('input[name="tanggal_selesai"]');
+
+            // Fungsi update min date untuk tanggal_selesai
+            function updateMinTanggalSelesai() {
+                if (tanggalMulai.value) {
+                    // Set min attribute = tanggal_mulai
+                    tanggalSelesai.setAttribute('min', tanggalMulai.value);
+
+                    // Jika tanggal_selesai < tanggal_mulai, reset
+                    if (tanggalSelesai.value && tanggalSelesai.value < tanggalMulai.value) {
+                        tanggalSelesai.value = tanggalMulai.value;
+
+                        // Tampilkan alert informatif
+                        alert('⚠️ Tanggal selesai otomatis disesuaikan dengan tanggal mulai');
+                    }
+                }
+            }
+
+            // Fungsi update max date untuk tanggal_mulai (optional - untuk edit)
+            function updateMaxTanggalMulai() {
+                if (tanggalSelesai.value) {
+                    tanggalMulai.setAttribute('max', tanggalSelesai.value);
+                }
+            }
+
+            // Event listener saat tanggal_mulai berubah
+            tanggalMulai.addEventListener('change', updateMinTanggalSelesai);
+
+            // Event listener saat tanggal_selesai berubah (untuk validasi)
+            tanggalSelesai.addEventListener('change', function () {
+                if (this.value && tanggalMulai.value && this.value < tanggalMulai.value) {
+                    alert('❌ Tanggal selesai tidak boleh lebih awal dari tanggal mulai!');
+                    this.value = ''; // Reset field
+                    this.focus(); // Fokus kembali
+                }
+            });
+
+            // Jalankan saat halaman load (untuk mode edit)
+            updateMinTanggalSelesai();
+            updateMaxTanggalMulai();
         });
     </script>
 @endsection

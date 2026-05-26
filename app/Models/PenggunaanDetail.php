@@ -13,7 +13,8 @@ class PenggunaanDetail extends Model
         'penggunaan_id',
         'master_bahan_id',
         'jumlah_digunakan',  // sesuai nama kolom kamu
-        'jumlah_retur',      // default 0.00
+        'jumlah_retur',
+        'keterangan',     // default 0.00
     ];
 
     // Relasi
@@ -25,5 +26,10 @@ class PenggunaanDetail extends Model
     public function bahan()
     {
         return $this->belongsTo(MasterBahan::class, 'master_bahan_id', 'master_bahan_id');
+    }
+
+    public function satuan()
+    {
+        return $this->hasOneThrough(Satuan::class, MasterBahan::class, 'master_bahan_id', 'satuan_id', 'master_bahan_id', 'satuan_id');
     }
 }

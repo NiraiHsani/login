@@ -21,18 +21,26 @@ class RencanaDetail extends Model
         'subtotal'
     ];
 
+     public function rencana()
+    {
+        return $this->belongsTo(Rencana::class, 'rencana_id', 'rencana_id');
+    }
+    
+    // Relasi ke master_bahan
     public function bahan()
     {
-        return $this->belongsTo(MasterBahan::class, 'master_bahan_id');
+        return $this->belongsTo(MasterBahan::class, 'master_bahan_id', 'master_bahan_id');
     }
-
+    
+    // Relasi ke supplier
     public function supplier()
     {
-        return $this->belongsTo(Supplier::class, 'supplier_id');
+        return $this->belongsTo(Supplier::class, 'supplier_id', 'supplier_id');
     }
-
+    
+    // Relasi ke satuan
     public function satuan()
     {
-        return $this->belongsTo(Satuan::class, 'satuan_id');
+        return $this->belongsTo(Satuan::class, 'satuan_id', 'satuan_id');
     }
 }
