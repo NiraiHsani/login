@@ -62,14 +62,18 @@ class PenerimaanController extends Controller
     public function store(Request $request)
     {
         $rencana = Rencana::findOrFail($request->rencana_id);
+
         if ($rencana->status !== 'disetujui') {
-            return back()->with('error', 'Rencana harus berstatus "disetujui" untuk membuat penerimaan.');
+            return $request->ajax()
+                ? response()->json(['success' => false, 'errors' => ['rencana' => ['Rencana harus berstatus "disetujui"']]], 422)
+                : back()->with('error', 'Rencana harus berstatus "disetujui"');
         }
 
-        $request->validate([
+        // ✅ VALIDASI SEMUA FIELD
+        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
             'rencana_id' => 'required|exists:rencana,rencana_id',
             'tanggal_penerimaan' => 'required|date',
-            'foto_nota' => 'nullable|image|max:2048|mimes:jpg,jpeg,png',
+            'foto_nota.*' => 'nullable|image|max:2048|mimes:jpg,jpeg,png',
             'detail' => 'required|array|min:1',
             'detail.*.master_bahan_id' => 'required|exists:master_bahan,master_bahan_id',
             'detail.*.jumlah_datang' => 'required|numeric|min:0.01',
@@ -78,21 +82,39 @@ class PenerimaanController extends Controller
             'detail.*.harga_satuan' => 'required|numeric|min:0',
             'detail.*.foto_baik' => 'nullable|image|max:2048|mimes:jpg,jpeg,png',
             'detail.*.foto_rusak' => 'nullable|image|max:2048|mimes:jpg,jpeg,png',
+        ], [
+            'detail.*.foto_baik.max' => 'Foto baik baris :position terlalu besar (max 2MB)',
+            'detail.*.foto_rusak.max' => 'Foto rusak baris :position terlalu besar (max 2MB)',
+            'foto_nota.*.max' => 'Foto nota ke-:position terlalu besar (max 2MB)',
         ]);
 
-        // VALIDASI LOGIKA: Baik + Rusak = Datang
+        // ✅ VALIDASI LOGIKA: Baik + Rusak = Datang
         foreach ($request->detail as $i => $d) {
             $total = ($d['jumlah_baik'] ?? 0) + ($d['jumlah_rusak'] ?? 0);
             if (abs($total - $d['jumlah_datang']) > 0.01) {
-                return back()->withErrors(["detail.$i.jumlah_baik" => "Jumlah Baik + Rusak harus sama dengan Jumlah Datang"])->withInput();
+                $validator->errors()->add("detail.$i.jumlah_baik", "Baris " . ($i + 1) . ": Total baik + rusak harus sama dengan datang");
             }
+        }
+
+        // ✅ HANDLE RESPONSE: JSON untuk AJAX, Redirect untuk biasa
+        if ($validator->fails()) {
+            return $request->ajax()
+                ? response()->json(['success' => false, 'errors' => $validator->errors()], 422)
+                : back()->withErrors($validator)->withInput();
         }
 
         DB::beginTransaction();
         try {
-            $fotoPath = null;
+            // Upload foto nota
+            $fotoPaths = [];
             if ($request->hasFile('foto_nota')) {
-                $fotoPath = $request->file('foto_nota')->store('penerimaan/nota', 'public');
+                foreach ($request->file('foto_nota') as $index => $foto) {
+                    if ($index >= 3)
+                        break;
+                    if ($foto->getSize() <= 2 * 1024 * 1024) {
+                        $fotoPaths[] = $foto->store('penerimaan/nota', 'public');
+                    }
+                }
             }
 
             $penerimaan = Penerimaan::create([
@@ -101,10 +123,10 @@ class PenerimaanController extends Controller
                 'nomor_nota' => $rencana->no_nota,
                 'status' => 'menunggu',
                 'dibuat_oleh' => null,
-                'foto_nota' => $fotoPath,
+                'foto_nota' => json_encode($fotoPaths),
             ]);
 
-            // Process each detail with photo upload
+            // Simpan detail
             foreach ($request->detail as $i => $d) {
                 $fotoBaikPath = null;
                 $fotoRusakPath = null;
@@ -117,15 +139,10 @@ class PenerimaanController extends Controller
                     $fotoRusakPath = $request->file('detail')[$i]['foto_rusak']->store('penerimaan/rusak', 'public');
                 }
 
-                // Ambil harga dari request
                 $hargaInput = $d['harga_satuan'] ?? 0;
-
-                // Konversi ke integer (handle string "18.000" atau "18")
                 $hargaSatuan = is_string($hargaInput)
-                    ? (int) str_replace(['.', ','], '', $hargaInput)  // Hapus titik & koma
+                    ? (int) str_replace(['.', ','], '', $hargaInput)
                     : (int) $hargaInput;
-
-                // Pastikan tidak negatif
                 $hargaSatuan = max(0, $hargaSatuan);
 
                 PenerimaanDetail::create([
@@ -144,13 +161,18 @@ class PenerimaanController extends Controller
             }
 
             DB::commit();
-            return redirect()->route('penerimaan.index')
-                ->with('success', '✅ Penerimaan berhasil disimpan!');
+
+            return $request->ajax()
+                ? response()->json(['success' => true, 'redirect' => route('penerimaan.index')])
+                : redirect()->route('penerimaan.index')->with('success', '✅ Penerimaan berhasil disimpan!');
 
         } catch (\Exception $e) {
             DB::rollback();
             \Log::error('Penerimaan Store Error: ' . $e->getMessage());
-            return back()->withInput()->with('error', 'Gagal menyimpan: ' . $e->getMessage());
+
+            return $request->ajax()
+                ? response()->json(['success' => false, 'message' => 'Gagal menyimpan: ' . $e->getMessage()], 500)
+                : back()->withInput()->with('error', 'Gagal menyimpan: ' . $e->getMessage());
         }
     }
 

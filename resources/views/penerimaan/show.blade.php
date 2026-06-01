@@ -54,12 +54,25 @@
         </div>
 
         {{-- FOTO NOTA (Jika Ada) --}}
-        @if($penerimaan->foto_nota)
+        @php
+            $fotosNota = $penerimaan->foto_nota_array;
+        @endphp
+
+        @if(!empty($fotosNota))
             <div class="card mb-3">
-                <div style="font-weight:600; margin-bottom:10px;">📷 Foto Nota</div>
-                <img src="{{ asset('storage/' . $penerimaan->foto_nota) }}" alt="Nota"
-                    style="max-width:100%; height:auto; border-radius:8px; cursor:pointer;"
-                    onclick="window.open(this.src, '_blank')">
+                <div style="font-weight:600; margin-bottom:10px;">
+                    📷 Foto Nota ({{ count($fotosNota) }} file)
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    @foreach($fotosNota as $foto)
+                        @if($foto)
+                            <img src="{{ asset('storage/' . $foto) }}"
+                                onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22120%22 height=%22120%22%3E%3Crect fill=%22%23ddd%22 width=%22120%22 height=%22120%22/%3E%3Ctext fill=%22%23999%22 x=%2250%%22 y=%2250%%22 text-anchor=%22middle%22 dy=%22.3em%22%3EGagal load%3C/text%3E%3C/svg%3E';"
+                                style="width:120px; height:120px; object-fit:cover; border-radius:8px; cursor:pointer; border:2px solid #eee;"
+                                onclick="window.open(this.src, '_blank')">
+                        @endif
+                    @endforeach
+                </div>
             </div>
         @endif
 

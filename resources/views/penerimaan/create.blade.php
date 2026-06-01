@@ -43,9 +43,19 @@
                         <small class="text-muted">Auto dari rencana</small>
                     </div>
                     <div class="col-md-4">
-                        <label class="fw-bold fs-6 mb-2">📷 Foto Nota</label>
-                        <input type="file" name="foto_nota" class="form-control form-control-lg rounded-3"
-                            accept="image/*" style="font-size: 1rem;">
+                        <label class="fw-bold fs-6 mb-2">📷 Foto Nota (Maksimal 3 file)</label>
+                        
+                        <!-- Input file basic, tanpa JavaScript -->
+                        <input type="file" 
+                            name="foto_nota[]" 
+                            class="form-control form-control-lg rounded-3"
+                            accept="image/*" 
+                            multiple 
+                            style="font-size: 1rem;">
+                        
+                        <small class="text-muted d-block mt-1" style="font-size: 0.8rem;">
+                            ✅ Format: JPG, JPEG, PNG • Max 2MB per file • Maksimal 3 file
+                        </small>
                     </div>
                 </div>
             </div>
@@ -78,11 +88,32 @@
                                 <tr class="row-rencana" data-from-rencana="true">
                                     <td class="text-center fw-bold">{{ $loop->iteration }}</td>
                                     <td>
-                                        <strong>{{ $d['bahan_nama'] }}</strong>
-                                        <input type="hidden" name="detail[{{ $loop->index }}][master_bahan_id]"
-                                            value="{{ $d['master_bahan_id'] }}">
-                                        <input type="hidden" name="detail[{{ $loop->index }}][bahan_nama]"
-                                            value="{{ $d['bahan_nama'] }}">
+                                        <!-- Input searchable dengan datalist -->
+                                        <input type="text" 
+                                            name="detail[{{ $loop->index }}][bahan_nama]"
+                                            class="form-control form-control-sm rounded-3"
+                                            list="bahan-list-rencana"
+                                            value="{{ $d['bahan_nama'] }}"
+                                            required
+                                            oninvalid="this.setCustomValidity('Pilih bahan dari daftar')"
+                                            oninput="this.setCustomValidity('')"
+                                            title="Pilih bahan dari daftar yang tersedia"
+                                            style="font-size: 1.1rem;">
+                                        
+                                        <!-- Hidden field untuk master_bahan_id -->
+                                        <input type="hidden" 
+                                            name="detail[{{ $loop->index }}][master_bahan_id]"
+                                            value="{{ $d['master_bahan_id'] }}"
+                                            required>
+                                        
+                                        <!-- Datalist untuk autocomplete (satu untuk semua baris rencana) -->
+                                        <datalist id="bahan-list-rencana">
+                                            @foreach($bahan as $b)
+                                                <option value="{{ $b->nama_bahan }}">
+                                            @endforeach
+                                        </datalist>
+                                        
+                                        <small class="text-muted">💡 Ketik untuk mencari bahan</small>
                                     </td>
                                     <td>
                                         {{ $d['supplier_nama'] }}
@@ -118,7 +149,7 @@
                                         <input type="text" name="detail[{{ $loop->index }}][harga_satuan]"
                                             value="{{ number_format($d['harga'], 0, ',', '.') }}"
                                             class="form-control harga-input rounded-3"
-                                            data-raw="{{ $d['harga'] }}" style="font-size: 1.1rem;">
+                                            data-raw="{{ $d['harga'] }}" required style="font-size: 1.1rem;">
                                     </td>
                                     <td>
                                         <input type="file" name="detail[{{ $loop->index }}][foto_baik]"
@@ -323,22 +354,29 @@ document.addEventListener('DOMContentLoaded', function () {
                 <td class="text-center fw-bold">${index + 1}</td>
                 <td>
                     <input type="text" list="bahan-datalist" 
-                           class="form-control form-control-lg bahan-search rounded-3 mb-2" 
-                           placeholder="Ketik atau pilih bahan..." 
-                           onchange="pilihBahanManual(this)" style="font-size: 1.1rem;">
+                        class="form-control form-control-lg bahan-search rounded-3 mb-2" 
+                        placeholder="Ketik atau pilih bahan..." 
+                        onchange="pilihBahanManual(this)" 
+                        required
+                        oninvalid="this.setCustomValidity('Pilih bahan dari daftar')"
+                        oninput="this.setCustomValidity('')"
+                        title="Pilih bahan dari daftar yang tersedia"
+                        style="font-size: 1.1rem;">
+                    
+                    <input type="hidden" name="detail[${index}][master_bahan_id]" class="bahan-id-hidden" required>
+                    <input type="hidden" name="detail[${index}][bahan_nama]" class="bahan-nama-hidden" required>
+                    
                     <small><a href="#" class="text-primary text-decoration-none fw-bold" onclick="bukaModalBahanBaru(); return false;">+ Bahan tidak ada?</a></small>
-                    <input type="hidden" name="detail[${index}][master_bahan_id]" class="bahan-id-hidden">
-                    <input type="hidden" name="detail[${index}][bahan_nama]" class="bahan-nama-hidden">
                 </td>
-                <td><select name="detail[${index}][supplier_id]" class="form-select form-select-lg rounded-3" style="font-size: 1.1rem;">${supplierOptions}</select></td>
+                <td><select name="detail[${index}][supplier_id]" class="form-select form-select-lg rounded-3" required style="font-size: 1.1rem;">${supplierOptions}</select></td>
                 <td class="text-center">-</td>
                 <td class="text-center">
-                    <select name="detail[${index}][satuan]" class="form-select form-select-lg satuan-select rounded-3" style="font-size: 1.1rem;">${satuanOptions}</select>
+                    <select name="detail[${index}][satuan]" class="form-select form-select-lg satuan-select rounded-3" required style="font-size: 1.1rem;">${satuanOptions}</select>
                 </td>
-                <td><input type="number" step="0.01" name="detail[${index}][jumlah_datang]" class="form-control form-control-lg input-datang rounded-3" data-role="datang" style="font-size: 1.1rem;"></td>
-                <td><input type="number" step="0.01" name="detail[${index}][jumlah_baik]" class="form-control form-control-lg input-baik rounded-3" data-role="baik" style="font-size: 1.1rem;"></td>
+                <td><input type="number" step="0.01" name="detail[${index}][jumlah_datang]" class="form-control form-control-lg input-datang rounded-3" data-role="datang" required style="font-size: 1.1rem;"></td>
+                <td><input type="number" step="0.01" name="detail[${index}][jumlah_baik]" class="form-control form-control-lg input-baik rounded-3" data-role="baik" required style="font-size: 1.1rem;"></td>
                 <td><input type="number" step="0.01" name="detail[${index}][jumlah_rusak]" class="form-control form-control-lg input-rusak rounded-3" value="0" data-role="rusak" style="font-size: 1.1rem;"></td>
-                <td><input type="text" name="detail[${index}][harga_satuan]" class="form-control form-control-lg harga-input rounded-3" placeholder="7.500" style="font-size: 1.1rem;"></td>
+                <td><input type="text" name="detail[${index}][harga_satuan]" class="form-control form-control-lg harga-input rounded-3" placeholder="7.500" required style="font-size: 1.1rem;"></td>
                 <td><input type="file" name="detail[${index}][foto_baik]" class="form-control rounded-3"></td>
                 <td><input type="file" name="detail[${index}][foto_rusak]" class="form-control rounded-3"></td>
                 <td><input type="text" name="detail[${index}][keterangan]" class="form-control form-control-lg rounded-3" style="font-size: 1.1rem;"></td>
@@ -349,15 +387,27 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // Pilih bahan dari datalist
-    window.pilihBahanManual = function (input) {
+        window.pilihBahanManual = function (input) {
         let row = input.closest('tr');
         let value = input.value;
         let option = document.querySelector(`#bahan-datalist option[value="${value}"]`);
+        
         if (option) {
-            row.querySelector('.bahan-id-hidden').value = option.dataset.id;
-            row.querySelector('.bahan-nama-hidden').value = value;
-            let satuan = option.dataset.satuan || 'pcs';
-            row.querySelector('.satuan-select').value = satuan;
+            // Update hidden fields
+            let idHidden = row.querySelector('.bahan-id-hidden');
+            let namaHidden = row.querySelector('.bahan-nama-hidden');
+            
+            if (idHidden) idHidden.value = option.dataset.id;
+            if (namaHidden) namaHidden.value = value;
+            
+            // ✅ CLEAR VALIDATION
+            input.setCustomValidity('');
+            input.title = '';
+        } else {
+            // Jika tidak match, set error
+            if (value.trim() !== '') {
+                input.setCustomValidity('Pilih bahan dari daftar');
+            }
         }
     };
 
@@ -451,15 +501,242 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Validasi submit
-    document.querySelector('form').addEventListener('submit', function (e) {
-        let invalid = document.querySelectorAll('.table-danger');
-        if (invalid.length) {
-            e.preventDefault();
-            alert('⚠️ Ada ' + invalid.length + ' baris tidak valid. Pastikan: Baik + Rusak = Datang');
-            invalid[0].scrollIntoView({ behavior: 'smooth' });
+    // ✅ VALIDASI LENGKAP SEBELUM SUBMIT (Tanpa Refresh)
+document.querySelector('form').addEventListener('submit', function (e) {
+    let hasError = false;
+    let firstErrorField = null;
+    let errorMessages = [];
+    
+    // Reset semua error
+    document.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+    document.querySelectorAll('.table-danger').forEach(el => el.classList.remove('table-danger'));
+    
+    // Validasi setiap baris
+    document.querySelectorAll('#tabel-penerimaan tbody tr').forEach((row, rowIndex) => {
+        let rowErrors = [];
+        let isFromRencana = row.dataset.fromRencana === 'true';
+        
+        // Ambil semua field
+        let masterBahanId = row.querySelector('[name*="master_bahan_id"]')?.value;
+        let supplierId = row.querySelector('[name*="supplier_id"]')?.value;
+        let jumlahDatang = parseFloat(row.querySelector('[name*="jumlah_datang"]')?.value) || 0;
+        let jumlahBaik = row.querySelector('[name*="jumlah_baik"]')?.value;
+        let jumlahRusak = row.querySelector('[name*="jumlah_rusak"]')?.value;
+        let hargaSatuan = row.querySelector('[name*="harga_satuan"]')?.value;
+        
+        // Validasi field required
+        if (!masterBahanId && !isFromRencana) {
+            row.querySelector('.bahan-search')?.classList.add('is-invalid');
+            rowErrors.push(`Baris ${rowIndex + 1}: Bahan wajib dipilih`);
+            if (!firstErrorField) firstErrorField = row.querySelector('.bahan-search');
+        }
+        
+        if (!supplierId && !isFromRencana) {
+            row.querySelector('[name*="supplier_id"]')?.classList.add('is-invalid');
+            rowErrors.push(`Baris ${rowIndex + 1}: Supplier wajib dipilih`);
+            if (!firstErrorField) firstErrorField = row.querySelector('[name*="supplier_id"]');
+        }
+        
+        if (jumlahDatang <= 0) {
+            row.querySelector('[name*="jumlah_datang"]')?.classList.add('is-invalid');
+            rowErrors.push(`Baris ${rowIndex + 1}: Jumlah datang wajib diisi`);
+            if (!firstErrorField) firstErrorField = row.querySelector('[name*="jumlah_datang"]');
+        }
+        
+        if (!jumlahBaik && jumlahBaik !== '0') {
+            row.querySelector('[name*="jumlah_baik"]')?.classList.add('is-invalid');
+            rowErrors.push(`Baris ${rowIndex + 1}: Jumlah baik wajib diisi`);
+            if (!firstErrorField) firstErrorField = row.querySelector('[name*="jumlah_baik"]');
+        }
+        
+        if (!hargaSatuan || hargaSatuan == '0' || hargaSatuan == '0.00') {
+            row.querySelector('[name*="harga_satuan"]')?.classList.add('is-invalid');
+            rowErrors.push(`Baris ${rowIndex + 1}: Harga satuan wajib diisi`);
+            if (!firstErrorField) firstErrorField = row.querySelector('[name*="harga_satuan"]');
+        }
+        
+        // Validasi math: Baik + Rusak = Datang
+        if (jumlahDatang > 0) {
+            let baik = parseFloat(jumlahBaik) || 0;
+            let rusak = parseFloat(jumlahRusak) || 0;
+            if (Math.abs((baik + rusak) - jumlahDatang) > 0.01) {
+                row.classList.add('table-danger');
+                rowErrors.push(`Baris ${rowIndex + 1}: Baik + Rusak harus = Datang`);
+                if (!firstErrorField) firstErrorField = row.querySelector('[name*="jumlah_baik"]');
+            }
+        }
+        
+        if (rowErrors.length) {
+            hasError = true;
+            errorMessages = errorMessages.concat(rowErrors);
         }
     });
+    
+            // Jika ada error, cegah submit & tampilkan error
+            if (hasError) {
+                e.preventDefault();
+                
+                // Hapus alert lama jika ada
+                let oldAlert = document.querySelector('.alert-danger.custom-validation');
+                if (oldAlert) oldAlert.remove();
+                
+                // Buat alert baru
+                let alertDiv = document.createElement('div');
+                alertDiv.className = 'alert alert-danger alert-dismissible fade show rounded-3 py-3 mb-4 custom-validation';
+                alertDiv.innerHTML = `
+                    <strong class="d-block mb-2 fs-5">⚠️ ADA KESALAHAN INPUT:</strong>
+                    <ul class="mb-0 ps-3 fs-6">
+                        ${errorMessages.map(msg => `<li class="mb-1">${msg}</li>`).join('')}
+                    </ul>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                `;
+                
+                // Insert di atas form
+                document.querySelector('.container-fluid').insertBefore(alertDiv, document.querySelector('.card'));
+                
+                // Scroll ke error pertama
+                if (firstErrorField) {
+                    firstErrorField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    firstErrorField.focus();
+                }
+                
+                // Scroll ke alert
+                alertDiv.scrollIntoView({ behavior: 'smooth' });
+                
+                return false;
+            }
+            
+            // Jika semua valid, lanjutkan submit
+            return true;
+        });
+
+                // ✅ MANAGE MULTI-FILE UPLOAD SATU PER SATU
+        let selectedFiles = [];
+
+        // Handle file selection
+        document.getElementById('fotoNotaInput').addEventListener('change', function(e) {
+            let newFiles = Array.from(e.target.files);
+            
+            // Tambah ke array (max 3)
+            for (let file of newFiles) {
+                if (selectedFiles.length >= 3) {
+                    alert('⚠️ Maksimal 3 foto nota');
+                    break;
+                }
+                // Cek duplikat
+                if (!selectedFiles.find(f => f.name === file.name && f.size === file.size)) {
+                    selectedFiles.push(file);
+                }
+            }
+            
+            // Update preview
+            updateFotoNotaPreview();
+            
+            // Reset input agar bisa pilih file yang sama lagi
+            e.target.value = '';
+        });
+
+        // Update preview list
+        function updateFotoNotaPreview() {
+            let list = document.getElementById('fotoNotaList');
+            
+            if (selectedFiles.length === 0) {
+                list.innerHTML = '<small class="text-muted">Belum ada foto dipilih</small>';
+                document.getElementById('fotoNotaFiles').value = '';
+                return;
+            }
+            
+            let html = '<div style="display:flex; flex-direction:column; gap:8px;">';
+            
+            selectedFiles.forEach((file, index) => {
+                html += `
+                    <div style="display:flex; align-items:center; gap:10px; background:white; padding:8px; border-radius:6px;">
+                        <span style="flex:1; font-size:0.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                            📄 ${file.name}
+                        </span>
+                        <button type="button" class="btn btn-sm btn-outline-danger" 
+                                onclick="removeFotoNota(${index})" style="padding:2px 8px; font-size:0.75rem;">
+                            ✕
+                        </button>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            list.innerHTML = html;
+            
+            // Update hidden input (untuk debug, actual files dikirim via FormData override)
+            document.getElementById('fotoNotaFiles').value = selectedFiles.map(f => f.name).join(', ');
+        }
+
+        // Hapus foto dari list
+        window.removeFotoNota = function(index) {
+            selectedFiles.splice(index, 1);
+            updateFotoNotaPreview();
+        };
+
+        // ✅ COMPLETE SUBMIT HANDLER - Simple & Reliable
+// ✅ SIMPLE SUBMIT HANDLER - Hanya validasi, biarkan browser handle file
+document.querySelector('form').addEventListener('submit', function(e) {
+    let hasError = false;
+    let firstErrorField = null;
+    
+    // Reset error styling
+    document.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+    document.querySelectorAll('.table-danger').forEach(el => el.classList.remove('table-danger'));
+    
+    // Validasi tabel (kode yang sudah ada)
+    document.querySelectorAll('#tabel-penerimaan tbody tr').forEach((row, rowIndex) => {
+        let isFromRencana = row.dataset.fromRencana === 'true';
+        let masterBahanId = row.querySelector('[name*="master_bahan_id"]')?.value;
+        let jumlahDatang = parseFloat(row.querySelector('[name*="jumlah_datang"]')?.value) || 0;
+        let jumlahBaik = row.querySelector('[name*="jumlah_baik"]')?.value;
+        let hargaSatuan = row.querySelector('[name*="harga_satuan"]')?.value;
+        
+        if (!masterBahanId && !isFromRencana) {
+            row.querySelector('.bahan-search')?.classList.add('is-invalid');
+            hasError = true;
+            if (!firstErrorField) firstErrorField = row.querySelector('.bahan-search');
+        }
+        if (jumlahDatang <= 0) {
+            row.querySelector('[name*="jumlah_datang"]')?.classList.add('is-invalid');
+            hasError = true;
+            if (!firstErrorField) firstErrorField = row.querySelector('[name*="jumlah_datang"]');
+        }
+        if (!jumlahBaik && jumlahBaik !== '0') {
+            row.querySelector('[name*="jumlah_baik"]')?.classList.add('is-invalid');
+            hasError = true;
+            if (!firstErrorField) firstErrorField = row.querySelector('[name*="jumlah_baik"]');
+        }
+        if (!hargaSatuan || hargaSatuan == '0') {
+            row.querySelector('[name*="harga_satuan"]')?.classList.add('is-invalid');
+            hasError = true;
+            if (!firstErrorField) firstErrorField = row.querySelector('[name*="harga_satuan"]');
+        }
+        if (jumlahDatang > 0) {
+            let baik = parseFloat(jumlahBaik) || 0;
+            let rusak = parseFloat(row.querySelector('[name*="jumlah_rusak"]')?.value) || 0;
+            if (Math.abs((baik + rusak) - jumlahDatang) > 0.01) {
+                row.classList.add('table-danger');
+                hasError = true;
+                if (!firstErrorField) firstErrorField = row.querySelector('[name*="jumlah_baik"]');
+            }
+        }
+    });
+    
+    if (hasError) {
+        e.preventDefault();
+        if (firstErrorField) {
+            firstErrorField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            firstErrorField.focus();
+        }
+        alert('⚠️ Harap perbaiki error di atas terlebih dahulu');
+        return false;
+    }
+    
+    // ✅ BIARKAN SUBMIT NORMAL - Browser handle file upload
+    return true;
+});
 });
 </script>
 @endsection

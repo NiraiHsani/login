@@ -26,7 +26,10 @@ class Rencana extends Model
         'jumlah_porsi',
         'no_nota',        // ← TAMBAHKAN: untuk referensi nota unik
         'dibuat_oleh',
-        'status'
+        'status',
+        'approved_by',
+        'approved_at',
+        'catatan_approval'
     ];
 
     public function penerimaan()

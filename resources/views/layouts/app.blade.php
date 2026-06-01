@@ -131,6 +131,7 @@
             text-align: center;
         }
 
+        
         /* Badge Notification */
         .badge-menu {
             margin-left: auto;
@@ -749,6 +750,17 @@
        CSS BARU: PAGINATION & TABLE STYLING
        ============================================ */
 
+        /* Fix pagination button size */
+        .pagination .page-item .page-link {
+            padding: 0.375rem 0.75rem !important;
+            font-size: 0.875rem !important;
+        }
+
+        .pagination .page-item:first-child .page-link,
+        .pagination .page-item:last-child .page-link {
+            padding: 0.375rem 0.75rem !important;
+        }
+
         /* Pagination Styling */
         .pagination {
             display: flex;
@@ -909,8 +921,7 @@
                 <div class="menu-title">Menu Utama</div>
                 <ul class="sidebar-menu">
                     <li>
-                        <a href="#"
-                            class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                        <a href="#" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
                             <i>📊</i>
                             <span>Dashboard</span>
                         </a>
@@ -970,8 +981,7 @@
                     </li>
 
                     <li>
-                        <a href="#"
-                            class="{{ request()->routeIs('supplier.*') ? 'active' : '' }}">
+                        <a href="#" class="{{ request()->routeIs('supplier.*') ? 'active' : '' }}">
                             <i>🏪</i>
                             <span>Supplier</span>
                         </a>

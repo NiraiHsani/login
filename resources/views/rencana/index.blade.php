@@ -84,9 +84,9 @@
 
                                     {{-- Periode Tanggal --}}
                                     <td>
-                                        {{ \Carbon\Carbon::parse($r->tanggal_mulai)->translatedFormat('d M Y') }}
-                                        s/d
-                                        {{ \Carbon\Carbon::parse($r->tanggal_selesai)->translatedFormat('d M Y') }}
+                                        {{ \Carbon\Carbon::parse($r->tanggal_mulai)->translatedFormat('d M Y, H:i') }} WIB
+                                        <br><small class="text-muted">s/d</small><br>
+                                        {{ \Carbon\Carbon::parse($r->tanggal_selesai)->translatedFormat('d M Y, H:i') }} WIB
                                     </td>
 
                                     {{-- Jumlah Porsi --}}
@@ -111,46 +111,51 @@
                                     {{-- Tombol Aksi --}}
                                     {{-- BAGIAN KOLOM AKSI (ganti kolom <td> aksi yang lama) --}}
 
+                                    {{-- 🔹 KOLOM STATUS & AKSI (Final Version) --}}
                                     <td class="align-middle text-center" style="min-width: 220px;">
-                                        {{-- 🔹 BADGE STATUS --}}
-                                        <div class="mb-2">
-                                            @if($r->status == 'disetujui')
-                                                <span class="badge bg-success rounded-pill px-3 py-2">✅ Disetujui</span>
-                                            @elseif($r->status == 'menunggu')
-                                                <span class="badge bg-warning text-dark rounded-pill px-3 py-2">⏳ Menunggu</span>
-                                            @elseif($r->status == 'revisi')
-                                                <span class="badge bg-danger rounded-pill px-3 py-2">🔄 Revisi</span>
-                                            @else
-                                                <span class="badge bg-secondary rounded-pill px-3 py-2">📝 Draft</span>
-                                            @endif
-                                        </div>
-
-                                        {{-- 🔹 TOMBOL AKSI (hanya untuk Akuntansi) --}}
+                                        
+                                        {{-- TOMBOL AKSI --}}
                                         <div class="d-flex justify-content-center gap-2 flex-wrap">
-
-                                            {{-- 👁 Tombol Lihat Detail --}}
+                                            
+                                            {{-- 👁 Detail --}}
                                             <button onclick="showDetail({{ $r->rencana_id }})"
                                                 class="btn btn-sm btn-outline-info rounded-circle" title="Lihat detail"
                                                 style="width: 40px; height: 40px;">👁</button>
 
-                                            {{-- ✏️ Tombol Edit (hanya draft/revisi) --}}
-                                            @if(in_array($r->status, ['draft', 'revisi']))
+                                            {{-- ✏️ Edit (hanya draft) --}}
+                                            @if($r->status === 'draft')
                                                 <a href="{{ route('rencana.edit', $r->rencana_id) }}"
                                                     class="btn btn-sm btn-outline-warning rounded-circle" title="Edit"
                                                     style="width: 40px; height: 40px;">✏️</a>
+                                                
+                                                {{-- 📤 Tombol Kirim ke Pimpinan --}}
+                                                <form action="{{ route('rencana.submit-approval', $r->rencana_id) }}" method="POST" class="d-inline">
+                                                    @csrf @method('PUT')
+                                                    <button type="submit" class="btn btn-sm btn-success rounded-circle" 
+                                                        title="Kirim ke Pimpinan" style="width: 40px; height: 40px;"
+                                                        onclick="return confirm('📤 Kirim rencana ini ke pimpinan untuk approval?')">
+                                                        📤
+                                                    </button>
+                                                </form>
                                             @endif
 
-                                            {{-- 📦 Tombol Buat Penerimaan (hanya jika disetujui) --}}
+                                            {{-- 🔄 Edit & Kirim Ulang (hanya revisi) --}}
+                                            @if($r->status === 'revisi')
+                                                <a href="{{ route('rencana.edit', $r->rencana_id) }}"
+                                                    class="btn btn-sm btn-outline-warning rounded-circle" title="Perbaiki & Kirim Ulang"
+                                                    style="width: 40px; height: 40px;">✏️</a>
+                                            @endif
+
+                                            {{-- 📦 Penerimaan (hanya disetujui) --}}
                                             @if($r->status == 'disetujui')
                                                 <a href="{{ route('penerimaan.create', $r->rencana_id) }}"
                                                     class="btn btn-sm btn-primary rounded-circle" title="Buat Penerimaan"
                                                     style="width: 40px; height: 40px;">📦</a>
                                             @endif
 
-                                            {{-- 🗑️ Tombol Hapus (hanya draft) --}}
+                                            {{-- 🗑️ Hapus (hanya draft) --}}
                                             @if($r->status == 'draft')
-                                                <form action="{{ route('rencana.destroy', $r->rencana_id) }}" method="POST"
-                                                    class="d-inline">
+                                                <form action="{{ route('rencana.destroy', $r->rencana_id) }}" method="POST" class="d-inline">
                                                     @csrf @method('DELETE')
                                                     <button type="submit" class="btn btn-sm btn-outline-danger rounded-circle"
                                                         title="Hapus" style="width: 40px; height: 40px;"
@@ -159,14 +164,22 @@
                                             @endif
                                         </div>
 
-                                        {{-- 🔹 TAMPILKAN CATATAN REVISI (jika ada) --}}
-                                        @if($r->status == 'revisi' && $r->catatan_approval)
-                                            <div class="mt-2 p-2 bg-danger bg-opacity-10 rounded-3 border border-danger">
-                                                <small class="text-danger fw-bold">📋 Catatan:</small>
-                                                <br>
-                                                <small class="text-dark">{{ $r->catatan_approval }}</small>
-                                            </div>
-                                        @endif
+                                        <!-- {{{-- CATATAN REVISI (Tampil di badge status) --}} -->
+@if($r->status == 'revisi')
+    <div class="mt-2">
+        <button type="button" class="btn btn-sm btn-outline-danger w-100" 
+                data-bs-toggle="collapse" data-bs-target="#catatan-{{ $r->rencana_id }}">
+            📋 Lihat Catatan Revisi
+        </button>
+        <div id="catatan-{{ $r->rencana_id }}" class="collapse mt-2">
+            <div class="p-2 bg-danger bg-opacity-10 rounded-3 border border-danger">
+                <small class="text-danger fw-bold">📋 Catatan Pimpinan:</small>
+                <br>
+                <small class="text-dark">{{ $r->catatan_approval ?? 'Tidak ada catatan' }}</small>
+            </div>
+        </div>
+    </div>
+@endif
                                     </td>
                                 </tr>
 

@@ -9,7 +9,7 @@ class Penerimaan extends Model
 {
     protected $table = 'penerimaan';
     protected $primaryKey = 'penerimaan_id';
-    
+
     // Gunakan const UPDATED_AT untuk handle tabel yang cuma punya created_at
     const CREATED_AT = 'created_at';
     const UPDATED_AT = null; // ← Penting! Karena tabel tidak punya updated_at
@@ -33,5 +33,28 @@ class Penerimaan extends Model
     public function details()
     {
         return $this->hasMany(PenerimaanDetail::class, 'penerimaan_id', 'penerimaan_id');
+    }
+
+    /**
+     * Accessor: Decode foto_nota JSON menjadi array
+     */
+    public function getFotoNotaArrayAttribute()
+    {
+        if (!$this->foto_nota)
+            return [];
+
+        // Sudah array
+        if (is_array($this->foto_nota)) {
+            return array_filter($this->foto_nota); // Hapus yang kosong
+        }
+
+        // String JSON
+        $decoded = json_decode($this->foto_nota, true);
+        if (is_array($decoded)) {
+            return array_filter($decoded);
+        }
+
+        // String biasa (data lama)
+        return [trim($this->foto_nota)];
     }
 }

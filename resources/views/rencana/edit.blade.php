@@ -10,6 +10,17 @@
         <a href="{{ route('rencana.index') }}" class="btn"> ← Kembali ke Data Rencana</a>
         <br><br>
 
+        {{-- TAMPILKAN CATATAN REVISI JIKA ADA --}}
+        @if($rencana->status === 'revisi' && $rencana->catatan_approval)
+            <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                <h6 class="fw-bold">📋 Catatan dari Pimpinan:</h6>
+                <p class="mb-0">{{ $rencana->catatan_approval }}</p>
+                <small class="text-muted">Silakan perbaiki rencana sesuai catatan di atas</small>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        @endif
+
+
         <form action="{{ route('rencana.update', $rencana->rencana_id) }}" method="POST">
             @csrf
             @method('PUT')
@@ -17,22 +28,28 @@
             <!-- ========== HEADER: Info Rencana + No. Nota ========== -->
             <div class="row g-3">
                 <!-- Tanggal Mulai -->
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold">📅 Tanggal Mulai</label>
-                        <input type="date" name="tanggal_mulai" id="tanggal_mulai" 
-                            class="form-control form-control-lg" 
-                            value="{{ old('tanggal_mulai', $rencana->tanggal_mulai) }}"
-                            required>
-                    </div>
+                    <!-- Tanggal Mulai dengan Waktu -->
+<div class="col-md-4">
+    <label class="form-label fw-semibold">📅 Tanggal Mulai</label>
+    <input type="datetime-local" 
+           name="tanggal_mulai" 
+           id="tanggal_mulai"
+           class="form-control form-control-lg" 
+           value="{{ old('tanggal_mulai', $rencana->tanggal_mulai ?? now()->format('Y-m-d\TH:i')) }}"
+           required>
+    <small class="text-muted">Waktu Jakarta (WIB)</small>
+</div>
 
-                    <!-- Tanggal Selesai -->
-                    <div class="col-md-4">
-                        <label class="form-label fw-semibold">📅 Tanggal Selesai</label>
-                        <input type="date" name="tanggal_selesai" id="tanggal_selesai" 
-                            class="form-control form-control-lg" 
-                            value="{{ old('tanggal_selesai', $rencana->tanggal_selesai) }}"
-                            required>
-                    </div>
+<!-- Tanggal Selesai dengan Waktu -->
+<div class="col-md-4">
+    <label class="form-label fw-semibold">📅 Tanggal Selesai</label>
+    <input type="datetime-local" 
+           name="tanggal_selesai" 
+           id="tanggal_selesai"
+           class="form-control form-control-lg" 
+           value="{{ old('tanggal_selesai', $rencana->tanggal_selesai ?? now()->addDay()->format('Y-m-d\TH:i')) }}"
+           required>
+</div>
                 <div class="col-md-4">
                     <label class="form-label fw-semibold">🍽️ Jumlah Porsi</label>
                     <input type="number" name="jumlah_porsi" class="form-control form-control-lg"

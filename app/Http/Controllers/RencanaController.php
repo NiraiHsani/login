@@ -154,37 +154,35 @@ class RencanaController extends Controller
             'tanggal_mulai' => 'required|date',
             'tanggal_selesai' => 'required|date|after_or_equal:tanggal_mulai',
             'jumlah_porsi' => 'required|numeric',
-
-            // ✅ VALIDASI KETAT: Bahan wajib ada & valid
             'detail.*.bahan' => 'required|exists:master_bahan,master_bahan_id',
             'detail.*.supplier' => 'required|exists:supplier,supplier_id',
             'detail.*.qty' => 'required|numeric|min:0.01',
             'detail.*.harga' => 'required|numeric|min:0',
             'detail.*.satuan_id' => 'required|exists:satuan,satuan_id',
         ], [
-            'detail.*.bahan.required' => 'Baris bahan ke-:position wajib dipilih dari daftar',
+            'detail.*.bahan.required' => 'Baris bahan wajib dipilih dari daftar',
             'detail.*.bahan.exists' => 'Bahan yang dipilih tidak valid',
         ]);
 
         DB::beginTransaction();
         try {
-            // update header
-            Rencana::where('rencana_id', $id)->update([
+            // ✅ FIX: Ambil object model dulu agar bisa akses ->status
+            $rencana = Rencana::findOrFail($id);
+
+            // Update header
+            $rencana->update([
                 'tanggal_mulai' => $request->tanggal_mulai,
                 'tanggal_selesai' => $request->tanggal_selesai,
                 'jumlah_porsi' => $request->jumlah_porsi,
             ]);
 
-            // hapus detail lama
+            // Hapus detail lama
             RencanaDetail::where('rencana_id', $id)->delete();
 
-            // insert ulang detail
+            // Insert ulang detail
             foreach ($request->detail as $index => $d) {
                 if (empty($d['bahan']) || empty($d['qty']) || empty($d['harga'])) {
-                    \Log::warning("Baris ke-{$index} di-skip karena data tidak lengkap", [
-                        'bahan' => $d['bahan'] ?? null,
-                        'qty' => $d['qty'] ?? null,
-                    ]);
+                    \Log::warning("Baris ke-{$index} di-skip karena data tidak lengkap");
                     continue;
                 }
 
@@ -198,22 +196,132 @@ class RencanaController extends Controller
                 ]);
             }
 
+            // ✅ AUTO KIRIM ULANG JIKA STATUS REVISI
+            if ($rencana->status === 'revisi') {
+                $rencana->update([
+                    'status' => 'menunggu',
+                    'catatan_approval' => null,
+                ]);
+                $successMsg = "✅ Revisi selesai! Rencana dikirim ulang ke Pimpinan.";
+            } else {
+                $successMsg = "✅ Rencana berhasil diupdate.";
+            }
+
             DB::commit();
-            return redirect()->route('rencana.index')->with('success', '✅ Berhasil diupdate');
+            return redirect()->route('rencana.index')->with('success', $successMsg);
 
         } catch (\Exception $e) {
             DB::rollback();
             \Log::error('Update Rencana Error: ' . $e->getMessage());
-
-            // ✅ PERTAHANKAN SEMUA INPUT + ERROR MESSAGE JELAS
-            return back()->withInput()->with(
-                'error',
-                'Gagal update: ' . $e->getMessage() .
-                '. Pastikan semua bahan dipilih dari daftar (bukan ketik manual).'
-            );
+            return back()->withInput()->with('error', 'Gagal update: ' . $e->getMessage());
         }
     }
+
+    /**
+     * Halaman Approval Pimpinan (List rencana menunggu/revisi)
+     */
+    public function approvalIndex(Request $request)
+{
+    $query = Rencana::with(['details.bahan', 'details.supplier', 'details.satuan'])
+        ->whereIn('status', ['menunggu', 'revisi', 'disetujui']);
     
+    // Search
+    if ($request->filled('search')) {
+        $query->where(function($q) use ($request) {
+            $q->where('no_nota', 'like', '%' . $request->search . '%')
+              ->orWhere('tanggal_mulai', 'like', '%' . $request->search . '%');
+        });
+    }
+    
+    // Filter status (optional)
+    if ($request->filled('status')) {
+        $query->where('status', $request->status);
+    }
+    
+    $rencana = $query->latest('created_at')->paginate(10);
+    
+    return view('rencana.approval-index', compact('rencana'));
+}
+
+    
+
+    /**
+     * Halaman Review Detail Rencana
+     */
+    public function showApproval($id)
+    {
+        $rencana = Rencana::with(['details.bahan', 'details.supplier', 'details.satuan'])->findOrFail($id);
+
+        // if (!in_array($rencana->status, ['menunggu', 'revisi'])) {
+        //     return redirect()->route('rencana.approval-index')
+        //         ->with('warning', 'Rencana ini sudah diproses.');
+        // }
+
+        return view('rencana.approval-detail', compact('rencana'));
+    }
+
+    /**
+     * Proses Setujui / Kembalikan Revisi
+     */
+    public function processApproval(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'action' => 'required|in:setujui,revisi',
+            'catatan' => 'nullable|string|max:500',
+        ]);
+
+        // Validasi manual: catatan wajib jika revisi
+        if ($validated['action'] === 'revisi' && empty(trim($validated['catatan']))) {
+            return back()->withInput()->with('error', '⚠️ Catatan WAJIB diisi jika mengembalikan revisi!');
+        }
+
+        $rencana = Rencana::findOrFail($id);
+
+        DB::beginTransaction();
+        try {
+            $rencana->update([
+                'status' => $validated['action'] === 'setujui' ? 'disetujui' : 'revisi',
+                'catatan_approval' => $validated['catatan'] ?? null,
+                'approved_by' => 1,
+                'approved_at' => now(),
+            ]);
+
+            DB::commit();
+
+            $pesan = $validated['action'] === 'setujui'
+                ? "✅ Rencana #{$rencana->no_nota} DISETUJUI & siap ke Penerimaan!"
+                : "🔄 Rencana #{$rencana->no_nota} DIKEMBALIKAN untuk REVISI";
+
+            return redirect()->route('rencana.approval-index')->with('success', $pesan);
+
+        } catch (\Exception $e) {
+            DB::rollback();
+            \Log::error('Approval Error: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'Gagal memproses: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Akuntan kirim rencana ke pimpinan untuk approval
+     */
+    public function submitForApproval($id)
+    {
+        $rencana = Rencana::findOrFail($id);
+
+        // Hanya bisa kirim jika status draft
+        if ($rencana->status !== 'draft') {
+            return back()->with('error', 'Rencana ini sudah diproses!');
+        }
+
+        $rencana->update([
+            'status' => 'menunggu',
+            'updated_at' => now(),
+        ]);
+
+        return redirect()->route('rencana.index')
+            ->with('success', "✅ Rencana #{$rencana->no_nota} dikirim ke pimpinan untuk approval");
+    }
+
     // method hapus
     public function destroy($id)
     {

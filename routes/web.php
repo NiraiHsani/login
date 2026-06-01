@@ -17,8 +17,23 @@ Route::patch('master-bahan/{id}/toggle-status', [MasterBahanController::class, '
 // =======================
 // RENCANA
 // =======================
-Route::resource('rencana', RencanaController::class);
+// Approval routes
+Route::get('/rencana/approval', [RencanaController::class, 'approvalIndex'])->name('rencana.approval-index');
+Route::get('/rencana/approval/{id}', [RencanaController::class, 'showApproval'])->name('rencana.approval-detail');
+Route::put('/rencana/approval/{id}/process', [RencanaController::class, 'processApproval'])->name('rencana.approval-process');
 
+// PAKAI INI (hanya route yang dibutuhkan)
+Route::get('/rencana', [RencanaController::class, 'index'])->name('rencana.index');
+Route::get('/rencana/create', [RencanaController::class, 'create'])->name('rencana.create');
+Route::post('/rencana', [RencanaController::class, 'store'])->name('rencana.store');
+Route::get('/rencana/{id}/edit', [RencanaController::class, 'edit'])->name('rencana.edit');
+Route::put('/rencana/{id}', [RencanaController::class, 'update'])->name('rencana.update');
+Route::delete('/rencana/{id}', [RencanaController::class, 'destroy'])->name('rencana.destroy');
+// Route untuk akuntan kirim ke pimpinan
+Route::put('/rencana/{id}/submit-approval', [RencanaController::class, 'submitForApproval'])
+    ->name('rencana.submit-approval');
+// ✅ BARU KEMUDIAN Resource Route
+// Route::resource('rencana', RencanaController::class);
 // =======================
 // PENERIMAAN 
 // =======================

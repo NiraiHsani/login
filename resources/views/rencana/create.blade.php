@@ -11,21 +11,28 @@
 
             <!-- ========== HEADER: Info Umum Rencana ========== -->
             <div class="row g-3">
-                <!-- Tanggal Mulai -->
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold">📅 Tanggal Mulai</label>
-                    <input type="date" name="tanggal_mulai" id="tanggal_mulai" class="form-control form-control-lg"
-                        value="{{ date('Y-m-d') }}" required>
-                    <small class="text-muted">💡 Tanggal mulai tidak boleh di masa lalu</small>
-                </div>
+                <!-- Tanggal Mulai dengan Waktu -->
+<div class="col-md-4">
+    <label class="form-label fw-semibold">📅 Tanggal Mulai</label>
+    <input type="datetime-local" 
+           name="tanggal_mulai" 
+           id="tanggal_mulai"
+           class="form-control form-control-lg" 
+           value="{{ old('tanggal_mulai', $rencana->tanggal_mulai ?? now()->format('Y-m-d\TH:i')) }}"
+           required>
+    <small class="text-muted">Waktu Jakarta (WIB)</small>
+</div>
 
-                <!-- Tanggal Selesai -->
-                <div class="col-md-4">
-                    <label class="form-label fw-semibold">📅 Tanggal Selesai</label>
-                    <input type="date" name="tanggal_selesai" id="tanggal_selesai" class="form-control form-control-lg"
-                        min="{{ date('Y-m-d') }}" required>
-                    <small class="text-muted">💡 Harus sama atau setelah tanggal mulai</small>
-                </div>
+<!-- Tanggal Selesai dengan Waktu -->
+<div class="col-md-4">
+    <label class="form-label fw-semibold">📅 Tanggal Selesai</label>
+    <input type="datetime-local" 
+           name="tanggal_selesai" 
+           id="tanggal_selesai"
+           class="form-control form-control-lg" 
+           value="{{ old('tanggal_selesai', $rencana->tanggal_selesai ?? now()->addDay()->format('Y-m-d\TH:i')) }}"
+           required>
+</div>
                 <div class="col-md-4">
                     <label class="form-label fw-semibold">🍽️ Jumlah Porsi</label>
                     <input type="number" name="jumlah_porsi" class="form-control form-control-lg" placeholder="Contoh: 2100"

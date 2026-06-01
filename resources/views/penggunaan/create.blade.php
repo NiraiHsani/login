@@ -142,9 +142,9 @@
                                         {{-- Nama Bahan: Readonly --}}
                                         <input type="text" value="{{ $d['nama_bahan'] }}" 
                                             class="form-control form-control-sm" 
-                                            readonly style="background:#f8f9fa; font-weight:600; cursor:not-allowed;">
-                                        <input type="hidden" name="detail[{{ $i }}][master_bahan_id]" value="{{ $d['master_bahan_id'] }}">
-                                        <input type="hidden" name="detail[{{ $i }}][parent_detail_id]" value="{{ $d['parent_detail_id'] ?? '' }}">
+                                            readonly required style="background:#f8f9fa; font-weight:600; cursor:not-allowed;">
+                                        <input type="hidden" name="detail[{{ $i }}][master_bahan_id]" value="{{ $d['master_bahan_id'] }}" required>
+                                        <input type="hidden" name="detail[{{ $i }}][parent_detail_id]" value="{{ $d['parent_detail_id'] ?? '' }}" required>
                                         <small class="text-muted">🔗 Dari: {{ ucfirst($to_type ?? 'sebelumnya') }}</small>
                                     </td>
                                     <td class="text-center">
