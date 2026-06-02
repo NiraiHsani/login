@@ -82,7 +82,8 @@
                 <div style="font-weight:600;">📦 Detail Barang ({{ $penerimaan->details->count() }} item)</div>
 
                 {{-- Tombol Edit (Hanya jika boleh) --}}
-                @if($penerimaan->status == 'diterima')
+
+                @if(in_array($penerimaan->status, ['menunggu', 'dicek']))
                     <a href="{{ route('penerimaan.edit', $penerimaan->penerimaan_id) }}"
                         class="btn btn-outline-primary btn-sm rounded-3">
                         ✏️ Edit

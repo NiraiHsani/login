@@ -265,4 +265,120 @@ class PenerimaanController extends Controller
 
         return view('penerimaan.pilih-rencana', compact('rencanaDisetujui'));
     }
+
+    // ======================
+    // EDIT PENERIMAAN
+    // ======================
+
+        // ======================
+    // EDIT PENERIMAAN
+    // ======================
+
+    public function edit($id)
+    {
+        $penerimaan = Penerimaan::with(['details.bahan', 'details.supplier', 'rencana'])
+            ->findOrFail($id);
+
+        if (!in_array($penerimaan->status, ['menunggu', 'dicek'])) {
+            return redirect()->route('penerimaan.show', $id)
+                ->with('error', '❌ Penerimaan ini sudah selesai, tidak bisa diedit.');
+        }
+
+        $bahan = MasterBahan::where('is_active', 1)->with('satuan')->get();
+        $supplier = Supplier::all();
+
+        return view('penerimaan.edit', compact('penerimaan', 'bahan', 'supplier'));
+    }
+
+    public function update(Request $request, $id)
+    {
+        $penerimaan = Penerimaan::with('details')->findOrFail($id);
+
+        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
+            'tanggal_penerimaan' => 'required|date',
+            'foto_nota.*' => 'nullable|image|max:2048|mimes:jpg,jpeg,png',
+            // Validasi array detail
+            'details' => 'required|array|min:1',
+            'details.*.id' => 'nullable|exists:penerimaan_detail,penerimaan_detail_id', // ID untuk update
+            'details.*.jumlah_datang' => 'required|numeric|min:0.01',
+            'details.*.jumlah_baik' => 'required|numeric|min:0',
+            'details.*.jumlah_rusak' => 'required|numeric|min:0',
+            'details.*.harga_satuan' => 'required|numeric|min:0',
+            'details.*.keterangan' => 'nullable|string|max:150',
+        ]);
+
+        // Validasi Logika: Baik + Rusak = Datang
+        foreach ($request->details as $i => $d) {
+            $total = ($d['jumlah_baik'] ?? 0) + ($d['jumlah_rusak'] ?? 0);
+            if (abs($total - $d['jumlah_datang']) > 0.01) {
+                $validator->errors()->add("details.$i.jumlah_baik", "Baris ".($i+1).": Total baik + rusak harus sama dengan datang");
+            }
+        }
+
+        if ($validator->fails()) {
+            return back()->withErrors($validator)->withInput();
+        }
+
+        DB::beginTransaction();
+        try {
+            // 1. Update Header
+            $penerimaan->update(['tanggal_penerimaan' => $request->tanggal_penerimaan]);
+
+            // 2. Handle Foto Nota Baru (Append ke existing)
+            if ($request->hasFile('foto_nota')) {
+                $existingFotos = json_decode($penerimaan->foto_nota, true) ?? [];
+                foreach ($request->file('foto_nota') as $foto) {
+                    if ($foto->getSize() <= 2 * 1024 * 1024) {
+                        $existingFotos[] = $foto->store('penerimaan/nota', 'public');
+                    }
+                }
+                // Simpan max 3 foto terbaru (atau semua, sesuai kebutuhan)
+                // Di sini saya simpan semua history upload
+                $penerimaan->foto_nota = json_encode(array_slice($existingFotos, 0, 5)); 
+                $penerimaan->save();
+            }
+
+            // 3. Update atau Tambah Detail
+            foreach ($request->details as $detailData) {
+                $harga = is_string($detailData['harga_satuan']) 
+                    ? (int) str_replace(['.', ','], '', $detailData['harga_satuan']) 
+                    : (int) $detailData['harga_satuan'];
+
+                // Jika ada ID, berarti UPDATE baris lama
+                if (isset($detailData['id']) && $detailData['id']) {
+                    $existingDetail = $penerimaan->details->firstWhere('penerimaan_detail_id', $detailData['id']);
+                    if ($existingDetail) {
+                        $existingDetail->update([
+                            'jumlah_datang' => $detailData['jumlah_datang'],
+                            'jumlah_baik' => $detailData['jumlah_baik'],
+                            'jumlah_rusak' => $detailData['jumlah_rusak'],
+                            'harga_satuan' => $harga,
+                            'keterangan' => $detailData['keterangan'] ?? null,
+                        ]);
+                    }
+                } 
+                // Jika tidak ada ID, berarti TAMBAH baris baru
+                else {
+                    PenerimaanDetail::create([
+                        'penerimaan_id' => $penerimaan->penerimaan_id,
+                        'master_bahan_id' => $detailData['master_bahan_id'],
+                        'supplier_id' => $detailData['supplier_id'],
+                        'jumlah_datang' => $detailData['jumlah_datang'],
+                        'jumlah_baik' => $detailData['jumlah_baik'],
+                        'jumlah_rusak' => $detailData['jumlah_rusak'],
+                        'harga_satuan' => $harga,
+                        'keterangan' => $detailData['keterangan'] ?? null,
+                    ]);
+                }
+            }
+
+            DB::commit();
+            return redirect()->route('penerimaan.show', $penerimaan->penerimaan_id)
+                ->with('success', '✅ Penerimaan berhasil diupdate!');
+
+        } catch (\Exception $e) {
+            DB::rollback();
+            return back()->with('error', '❌ Gagal update: ' . $e->getMessage());
+        }
+    }
 }

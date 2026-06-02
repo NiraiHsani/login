@@ -46,6 +46,10 @@ Route::get('/penerimaan/pilih-rencana', [PenerimaanController::class, 'pilihRenc
 Route::get('/penerimaan/create/{rencana_id}', [PenerimaanController::class, 'create'])
     ->name('penerimaan.create');
 
+// ✅ EDIT & UPDATE PENERIMAAN
+Route::get('/penerimaan/{id}/edit', [PenerimaanController::class, 'edit'])->name('penerimaan.edit');
+Route::put('/penerimaan/{id}', [PenerimaanController::class, 'update'])->name('penerimaan.update');
+
     // Update status penerimaan
 Route::patch('/penerimaan/{id}/cek', [PenerimaanController::class, 'markAsChecked'])
     ->name('penerimaan.cek');

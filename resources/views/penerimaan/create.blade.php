@@ -55,6 +55,8 @@
                         
                         <small class="text-muted d-block mt-1" style="font-size: 0.8rem;">
                             ✅ Format: JPG, JPEG, PNG • Max 2MB per file • Maksimal 3 file
+                            ✅ Langsung upload 3 sekaligus, bukan 1 per 1 di upload nota
+                            ✅ Semua upload foto baik/rusak maks 2 MB
                         </small>
                     </div>
                 </div>
