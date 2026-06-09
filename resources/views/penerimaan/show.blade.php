@@ -173,7 +173,7 @@
         <a href="{{ route('penerimaan.index') }}" class="btn btn-secondary">← Kembali</a>
 
         @if($penerimaan->status == 'selesai')
-            <a href="{{ route('penggunaan.create.from-penerimaan', $penerimaan->penerimaan_id) }}"
+            <a href="{{ route('penggunaan.create', $penerimaan->penerimaan_id) }}"
                 class="btn btn-outline-primary">
                 🍳 Buat Penggunaan dari Penerimaan Ini
             </a>

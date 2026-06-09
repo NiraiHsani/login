@@ -33,27 +33,27 @@
                 🍳 <strong>Input Penggunaan Bahan</strong> - Pilih jenis di atas
             @endif
         </div>
+
         @if(isset($defaultJenis) && $defaultJenis === 'kitchen')
-    <div class="alert alert-warning rounded-3 mb-4">
-        <strong>⚠️ Catatan Penting:</strong>
-        <ul class="mb-0 mt-2">
-            <li>Bahan yang muncul di sini adalah hasil dari tahap <strong>Racik</strong></li>
-            <li><strong>Stok yang terlihat</strong> adalah stok saat ini (setelah Racik)</li>
-            <li>Silakan <strong>input jumlah yang benar-benar dipakai untuk masak</strong></li>
-            <li>Contoh: Di Racik ayam 5kg, tapi setelah dipotong yang dipakai masak cuma 4.5kg → Input 4.5kg</li>
-        </ul>
-    </div>
-@elseif(isset($defaultJenis) && $defaultJenis === 'pemorsian')
-    <div class="alert alert-warning rounded-3 mb-4">
-        <strong>⚠️ Catatan Penting:</strong>
-        <ul class="mb-0 mt-2">
-            <li>Bahan yang muncul adalah hasil dari tahap sebelumnya (Racik atau Kitchen)</li>
-            <li><strong>Input jumlah yang dibagi ke porsi/wadah makan</strong></li>
-            <li>Contoh: Nasi hasil masak 10kg, yang dibagi ke porsi cuma 9kg (1kg sisa) → Input 9kg</li>
-        </ul>
-    </div>
-@endif
-        {{-- TAMPILKAN ERROR VALIDASI --}}
+            <div class="alert alert-warning rounded-3 mb-4">
+                <strong>⚠️ Catatan Penting:</strong>
+                <ul class="mb-0 mt-2">
+                    <li>Bahan yang muncul di sini adalah hasil dari tahap <strong>Racik</strong></li>
+                    <li><strong>Stok yang terlihat</strong> adalah stok saat ini (setelah Racik)</li>
+                    <li>Silakan <strong>input jumlah yang benar-benar dipakai untuk masak</strong></li>
+                </ul>
+            </div>
+        @elseif(isset($defaultJenis) && $defaultJenis === 'pemorsian')
+            <div class="alert alert-warning rounded-3 mb-4">
+                <strong>⚠️ Catatan Penting:</strong>
+                <ul class="mb-0 mt-2">
+                    <li>Bahan yang muncul adalah hasil dari tahap sebelumnya</li>
+                    <li><strong>Input jumlah yang dibagi ke porsi</strong></li>
+                </ul>
+            </div>
+        @endif
+
+        {{-- ERROR & SUCCESS ALERTS --}}
         @if($errors->any())
             <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
                 <h5 class="alert-heading">⚠️ Ada kesalahan input:</h5>
@@ -66,7 +66,6 @@
             </div>
         @endif
 
-        {{-- TAMPILKAN ERROR DARI CONTROLLER --}}
         @if(session('error'))
             <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
                 {{ session('error') }}
@@ -74,7 +73,6 @@
             </div>
         @endif
 
-        {{-- TAMPILKAN SUCCESS --}}
         @if(session('success'))
             <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
                 {{ session('success') }}
@@ -92,24 +90,39 @@
                         <div class="col-md-4">
                             <label class="fw-bold">📅 Tanggal Penggunaan<span class="text-danger">*</span></label>
                             <input type="date" name="tanggal_penggunaan" class="form-control form-control-lg rounded-3"
-                                value="{{ $tanggalDefault ?? date('Y-m-d') }}" required>
+                                value="{{ $tanggalDefault ?? date('Y-m-d') }}" required
+                                oninvalid="this.setCustomValidity('Tanggal wajib diisi')"
+                                oninput="this.setCustomValidity('')">
                         </div>
                         <div class="col-md-4">
                             <label class="fw-bold">📋 Jenis Penggunaan <span class="text-danger">*</span></label>
-                            {{-- Ganti value default dengan $defaultJenis --}}
-                            <select name="jenis_penggunaan" class="form-select form-select-lg rounded-3" required>
+                            {{-- DISABLED jika sudah ada defaultJenis (artinya dari tahap sebelumnya) --}}
+                            <select name="jenis_penggunaan" class="form-select form-select-lg rounded-3" required
+                                {{ isset($defaultJenis) ? 'disabled' : '' }}
+                                oninvalid="this.setCustomValidity('Jenis penggunaan wajib dipilih')"
+                                oninput="this.setCustomValidity('')">
                                 <option value="">- Pilih Jenis -</option>
                                 @foreach($jenisList as $key => $label)
-                                    <option value="{{ $key }}" {{ (isset($defaultJenis) && $defaultJenis == $key) ? 'selected' : '' }}>
+                                    <option value="{{ $key }}" 
+                                        {{ (isset($defaultJenis) && $defaultJenis == $key) ? 'selected' : '' }}>
                                         {{ $label }}
                                     </option>
                                 @endforeach
                             </select>
+                            @if(isset($defaultJenis))
+                                <input type="hidden" name="jenis_penggunaan" value="{{ $defaultJenis }}">
+                                <small class="text-muted">🔒 Tahap ini sudah ditentukan dari alur</small>
+                            @endif
                         </div>
                         <div class="col-md-4">
-                            <label class="fw-bold">🍱 Jumlah Porsi (Opsional)</label>
+                            <label class="fw-bold">🍱 Jumlah Porsi</label>
                             <input type="number" name="jumlah_porsi" class="form-control form-control-lg rounded-3"
-                                placeholder="Contoh: 100" min="1">
+                                placeholder="Contoh: 100" min="1"
+                                value="{{ old('jumlah_porsi', $prefillJumlahPorsi ?? '') }}"
+                                @if(isset($prefillJumlahPorsi) && $prefillJumlahPorsi) readonly style="background:#f8f9fa;" @endif>
+                            @if(isset($prefillJumlahPorsi) && $prefillJumlahPorsi)
+                                <small class="text-muted">🔗 Dari tahap sebelumnya</small>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -131,63 +144,62 @@
                                     <th style="width: 10%;">Jumlah Retur</th>
                                     <th style="width: 10%;">Netto</th>
                                     <th style="width: 10%;">Keterangan</th>
-                                    <th style="width: 10%;">Aksi</th>
+                                    <th style="width: 5%;">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {{-- ✅ PREFILL ROWS (Read-Only dari tahap sebelumnya) --}}
-                                @foreach($prefillDetails ?? [] as $i => $d)
-                                <tr class="table-light">
-                                    <td>
-                                        {{-- Nama Bahan: Readonly --}}
-                                        <input type="text" value="{{ $d['nama_bahan'] }}" 
-                                            class="form-control form-control-sm" 
-                                            readonly required style="background:#f8f9fa; font-weight:600; cursor:not-allowed;">
-                                        <input type="hidden" name="detail[{{ $i }}][master_bahan_id]" value="{{ $d['master_bahan_id'] }}" required>
-                                        <input type="hidden" name="detail[{{ $i }}][parent_detail_id]" value="{{ $d['parent_detail_id'] ?? '' }}" required>
-                                        <small class="text-muted">🔗 Dari: {{ ucfirst($to_type ?? 'sebelumnya') }}</small>
-                                    </td>
-                                    <td class="text-center">
-                                        {{-- Stok Tersedia: Tampilkan dari tahap sebelumnya --}}
-                                        <span class="text-muted">{{ number_format($d['jumlah_digunakan'], 2) }}</span>
-                                        <small class="text-muted d-block" style="font-size:9px;">{{ $d['satuan'] }}</small>
-                                    </td>
-                                    <td class="text-center">{{ $d['satuan'] }}</td>
-                                    <td>
-                                        {{-- Jumlah Digunakan: READ-ONLY --}}
-                                        <input type="number" step="0.01" 
-                                            name="detail[{{ $i }}][jumlah_digunakan]" 
-                                            value="{{ $d['jumlah_digunakan'] }}"
-                                            class="form-control form-control-sm" 
-                                            readonly style="background:#f8f9fa; cursor:not-allowed;">
-                                        <small class="text-muted" style="font-size:9px;">Dari tahap sebelumnya</small>
-                                    </td>
-                                    <td>
-                                        {{-- Jumlah Retur: EDITABLE --}}
-                                        <input type="number" step="0.01" 
-                                            name="detail[{{ $i }}][jumlah_retur]" 
-                                            value="{{ $d['jumlah_retur'] }}" 
-                                            class="form-control form-control-sm"
-                                            oninput="hitungNetto(this)">
-                                        <small class="text-muted" style="font-size:9px;">
-                                            💡 Satuan: {{ $d['satuan'] }}
-                                        </small>
-                                    </td>
-                                    <td class="netto-cell fw-bold text-center">
-                                        {{ number_format($d['jumlah_digunakan'] - $d['jumlah_retur'], 2) }}
-                                    </td>
-                                    <td>
-                                        {{-- Keterangan: EDITABLE --}}
-                                        <input type="text" name="detail[{{ $i }}][keterangan]" 
-                                            value="{{ $d['keterangan'] }}" 
-                                            class="form-control form-control-sm"
-                                            placeholder="Opsional">
-                                    </td>
-                                    <td class="text-center">
-                                        <span class="text-muted small">🔗</span>
-                                    </td>
-                                </tr>
-                                @endforeach
+                               {{-- PREFILL ROWS (Read-Only dari tahap sebelumnya) --}}
+                                    @foreach($prefillDetails ?? [] as $i => $d)
+                                    <tr class="table-light">
+                                        <td>
+                                            <input type="text" value="{{ $d['nama_bahan'] }}" 
+                                                class="form-control form-control-sm" 
+                                                readonly style="background:#f8f9fa; font-weight:600;">
+                                            <input type="hidden" name="detail[{{ $i }}][master_bahan_id]" value="{{ $d['master_bahan_id'] }}" required>
+                                            <input type="hidden" name="detail[{{ $i }}][parent_detail_id]" value="{{ $d['parent_detail_id'] ?? '' }}">
+                                            <small class="text-muted">🔗 Dari: {{ ucfirst($to_type ?? 'sebelumnya') }}</small>
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="text-muted">{{ number_format($d['jumlah_digunakan'], 2) }}</span>
+                                            <small class="text-muted d-block" style="font-size:9px;">{{ $d['satuan'] }}</small>
+                                        </td>
+                                        <td class="text-center">{{ $d['satuan'] }}</td>
+                                        
+                                        {{-- ✅ JUMLAH DIGUNAKAN: READ-ONLY (tidak bisa diubah) --}}
+                                        <td>
+                                            <input type="number" step="0.01" 
+                                                name="detail[{{ $i }}][jumlah_digunakan]" 
+                                                value="{{ old("detail.$i.jumlah_digunakan", $d['jumlah_digunakan']) }}"
+                                                class="form-control form-control-sm jumlah-input" 
+                                                readonly 
+                                                style="background:#f8f9fa; cursor:not-allowed;">
+                                            <small class="text-muted" style="font-size:9px;">Dari tahap sebelumnya</small>
+                                        </td>
+                                        
+                                        {{-- ✅ JUMLAH RETUR: EDITABLE (bisa diisi jika ada retur) --}}
+                                        <td>
+                                            <input type="number" step="0.01" 
+                                                name="detail[{{ $i }}][jumlah_retur]" 
+                                                value="{{ old("detail.$i.jumlah_retur", $d['jumlah_retur']) }}"
+                                                class="form-control form-control-sm"
+                                                oninput="hitungNetto(this)">
+                                            <small class="text-muted" style="font-size:9px;">{{ $d['satuan'] }}</small>
+                                        </td>
+                                        
+                                        <td class="netto-cell fw-bold text-center">
+                                            {{ number_format($d['jumlah_digunakan'] - ($d['jumlah_retur'] ?? 0), 2) }}
+                                        </td>
+                                        <td>
+                                            <input type="text" name="detail[{{ $i }}][keterangan]" 
+                                                value="{{ old("detail.$i.keterangan", $d['keterangan']) }}"
+                                                class="form-control form-control-sm"
+                                                placeholder="Opsional">
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="text-muted small">🔗</span>
+                                        </td>
+                                    </tr>
+                                    @endforeach
 
                                 {{-- ✅ ROW DEFAULT KOSONG (untuk input manual) --}}
                                 <tr id="row-default">
@@ -196,8 +208,11 @@
                                             class="form-control bahan-search rounded-3"
                                             placeholder="🔍 Ketik atau pilih bahan..." 
                                             onchange="updateStokDanSatuan(this)"
+                                            required
+                                            oninvalid="this.setCustomValidity('Pilih bahan dari daftar')"
+                                            oninput="this.setCustomValidity('')"
                                             style="font-size: 1rem;">
-                                        <input type="hidden" name="detail[{{ count($prefillDetails ?? []) }}][master_bahan_id]" class="bahan-id-hidden">
+                                        <input type="hidden" name="detail[{{ count($prefillDetails ?? []) }}][master_bahan_id]" class="bahan-id-hidden" required>
                                     </td>
                                     <td class="stok-tersedia text-muted">-</td>
                                     <td class="satuan-cell text-center">-</td>
@@ -224,13 +239,12 @@
                         </table>
                     </div>
 
-                    {{-- Setelah tabel --}}
                     <div class="mt-3 pt-3 border-top">
                         <button type="button" class="btn btn-outline-primary btn-sm" id="add-new-material">
                             ➕ Tambah Bahan Baru (Opsional)
                         </button>
                         <small class="text-muted d-block mt-1">
-                        Gunakan jika ada bahan tambahan yang tidak berasal dari tahap sebelumnya.
+                            Gunakan jika ada bahan tambahan yang tidak berasal dari tahap sebelumnya.
                         </small>
                     </div>
                 </div>
@@ -243,30 +257,41 @@
         </form>
     </div>
 
-   <script>
-        // ✅ FUNGSI GLOBAL (bisa dipanggil dari mana saja)
+    <script>
         function updateStokDanSatuan(input) {
-            let row = input.closest('tr');
-            let inputValue = input.value.trim();
-            let option = document.querySelector(`#bahan-datalist option[value="${inputValue}"]`);
-            
-            if (!option && inputValue.includes('(')) {
-                let namaMurni = inputValue.split(' (')[0];
-                option = document.querySelector(`#bahan-datalist option[data-nama-murni="${namaMurni}"]`);
-            }
-            
-            if (option) {
-                let stok = parseFloat(option.dataset.stok) || 0;
-                let satuan = option.dataset.satuan || 'pcs';
-                row.querySelector('.stok-tersedia').textContent = stok.toFixed(2) + ' ' + satuan;
-                row.querySelector('.satuan-cell').textContent = satuan;
-                row.querySelector('.bahan-id-hidden').value = option.dataset.id;
-            } else {
-                row.querySelector('.stok-tersedia').textContent = '-';
-                row.querySelector('.satuan-cell').textContent = '-';
-                row.querySelector('.bahan-id-hidden').value = '';
-            }
+    let row = input.closest('tr');
+    let inputValue = input.value.trim();
+    let option = document.querySelector(`#bahan-datalist option[value="${inputValue}"]`);
+    
+    if (!option && inputValue.includes('(')) {
+        let namaMurni = inputValue.split(' (')[0];
+        option = document.querySelector(`#bahan-datalist option[data-nama-murni="${namaMurni}"]`);
+    }
+    
+    if (option) {
+        let stok = parseFloat(option.dataset.stok) || 0;
+        let satuan = option.dataset.satuan || 'pcs';
+        row.querySelector('.stok-tersedia').innerHTML = `<span class="text-muted">${stok.toFixed(2)}</span><small class="text-muted d-block" style="font-size:9px;">${satuan}</small>`;
+        row.querySelector('.satuan-cell').textContent = satuan;
+        row.querySelector('.bahan-id-hidden').value = option.dataset.id;
+        
+        // ✅ SET MAX ATTRIBUTE UNTUK INPUT JUMLAH
+        let jumlahInput = row.querySelector('[name*="jumlah_digunakan"]');
+        if (jumlahInput) {
+            jumlahInput.max = stok;
+            jumlahInput.title = `Maksimal ${stok} ${satuan}`;
         }
+        
+        input.setCustomValidity('');
+    } else {
+        row.querySelector('.stok-tersedia').innerHTML = '<span class="text-muted">-</span>';
+        row.querySelector('.satuan-cell').textContent = '-';
+        row.querySelector('.bahan-id-hidden').value = '';
+        if(inputValue.trim() !== '') {
+            input.setCustomValidity('Pilih bahan dari daftar yang tersedia');
+        }
+    }
+}
 
         function hitungNetto(input) {
             let row = input.closest('tr');
@@ -275,7 +300,6 @@
             let retur = parseFloat(input.value) || 0;
             let netto = digunakan - retur;
             
-            // Update cell netto
             let nettoCell = row.querySelector('.netto-cell');
             if (nettoCell) {
                 nettoCell.textContent = netto.toFixed(2);
@@ -283,13 +307,60 @@
         }
 
         function hapusRow(btn) {
-            if (confirm('Hapus baris ini?')) {
-                btn.closest('tr').remove();
+            let row = btn.closest('tr');
+            
+            // Cek apakah ini baris dari tahap sebelumnya (parent)
+            let isFromParent = row.classList.contains('row-from-parent') || 
+                            row.querySelector('input[name*="parent_detail_id"]')?.value;
+            
+            let pesan = '';
+            if (isFromParent) {
+                pesan = "⚠️ Hapus bahan dari tahap sebelumnya?\n\n" +
+                        "Bahan ini akan dianggap TIDAK DIGUNAKAN di tahap ini, " +
+                        "dan stoknya akan KEMBALI PENUH untuk tahap selanjutnya.";
+            } else {
+                pesan = "Yakin ingin menghapus baris bahan ini?";
+            }
+
+            if (confirm(pesan)) {
+                row.remove();
             }
         }
         window.hapusRow = hapusRow;
 
-        // ✅ MAIN LOGIC: Jalankan setelah DOM ready
+        // ✅ VALIDASI STOK REAL-TIME
+        function validateStokRealTime(row) {
+            let stokCell = row.querySelector('.stok-tersedia');
+            let jumlahInput = row.querySelector('[name*="jumlah_digunakan"]');
+            
+            if (!stokCell || !jumlahInput) return true;
+            
+            let stokText = stokCell.textContent;
+            let stok = parseFloat(stokText.split(' ')[0]) || 0;
+            let jumlah = parseFloat(jumlahInput.value) || 0;
+            
+            if (jumlah > stok && stok > 0) {
+                let errorMsg = `Jumlah digunakan (${jumlah}) melebihi stok tersedia (${stok})`;
+                jumlahInput.setCustomValidity(errorMsg);
+                jumlahInput.reportValidity();
+                
+                setTimeout(() => {
+                    jumlahInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    jumlahInput.focus();
+                    jumlahInput.classList.add('is-invalid');
+                    jumlahInput.style.borderColor = '#dc3545';
+                }, 100);
+                
+                return false;
+            } else {
+                jumlahInput.setCustomValidity('');
+                jumlahInput.classList.remove('is-invalid');
+                jumlahInput.style.borderColor = '';
+                return true;
+            }
+        }
+
+        // ✅ MAIN LOGIC - SATU DOMContentLoaded SAJA
         document.addEventListener('DOMContentLoaded', function () {
             let bahanData = @json($bahanJson ?? []);
             
@@ -300,7 +371,14 @@
                 }
             });
 
-            // Tambah row baru (bahan manual - opsional)
+            // Validasi stok saat input berubah
+            document.getElementById('tabel-penggunaan')?.addEventListener('input', function(e) {
+                if (e.target.classList.contains('jumlah-input') || e.target.name?.includes('jumlah_digunakan')) {
+                    validateStokRealTime(e.target.closest('tr'));
+                }
+            });
+
+            // Tambah row baru
             document.getElementById('add-new-material')?.addEventListener('click', function () {
                 let index = document.querySelectorAll('#tabel-penggunaan tbody tr').length;
                 let row = `
@@ -310,15 +388,18 @@
                                 class="form-control bahan-search rounded-3"
                                 placeholder="🔍 Ketik atau pilih bahan..." 
                                 onchange="updateStokDanSatuan(this)"
+                                required
+                                oninvalid="this.setCustomValidity('Pilih bahan dari daftar')"
+                                oninput="this.setCustomValidity('')"
                                 style="font-size: 1rem;">
-                            <input type="hidden" name="detail[${index}][master_bahan_id]" class="bahan-id-hidden">
+                            <input type="hidden" name="detail[${index}][master_bahan_id]" class="bahan-id-hidden" required>
                         </td>
                         <td class="stok-tersedia text-muted">-</td>
                         <td class="satuan-cell text-center">-</td>
                         <td>
-                            <input type="number" step="0.01" name="detail[${index}][jumlah_digunakan]" 
-                                class="form-control jumlah-input" required min="0.01" 
-                                oninput="hitungNetto(this)" placeholder="0.00">
+                            <input type="number" step="0.01" name="detail[${index}][jumlah_digunakan]"
+                                class="form-control jumlah-input" min="0.01" max="0"  {{-- ✅ Max akan diupdate via JS --}}
+                                oninput="hitungNetto(this); validateStokRealTime(this.closest('tr'))" placeholder="0.00">
                         </td>
                         <td>
                             <input type="number" step="0.01" name="detail[${index}][jumlah_retur]" 
@@ -335,9 +416,33 @@
                     </tr>`;
                 document.querySelector('#tabel-penggunaan tbody')?.insertAdjacentHTML('beforeend', row);
             });
+            
+            // Validasi sebelum submit
+            document.querySelector('form').addEventListener('submit', function(e) {
+                let hasError = false;
+                let firstErrorField = null;
+                
+                document.querySelectorAll('#tabel-penggunaan tbody tr').forEach(row => {
+                    if (!validateStokRealTime(row) && !hasError) {
+                        hasError = true;
+                        firstErrorField = row.querySelector('[name*="jumlah_digunakan"]');
+                    }
+                });
+                
+                if (hasError) {
+                    e.preventDefault();
+                    if (firstErrorField) {
+                        setTimeout(() => {
+                            firstErrorField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            firstErrorField.focus();
+                        }, 200);
+                    }
+                    alert('⚠️ Ada jumlah penggunaan yang melebihi stok tersedia. Harap perbaiki!');
+                    return false;
+                }
+            });
         });
     </script>
-
     <!-- DATALIST UNTUK BAHAN -->
     <datalist id="bahan-datalist">
         @foreach($bahan as $b)

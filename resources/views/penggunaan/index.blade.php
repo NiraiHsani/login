@@ -96,6 +96,21 @@
                                         <a href="{{ route('penggunaan.show', $p->penggunaan_id) }}" class="btn btn-sm btn-info">
                                             👁 Detail
                                         </a>
+                                        @if($p->status !== 'selesai')
+                                            <a href="{{ route('penggunaan.edit', $p->penggunaan_id) }}"
+                                                class="btn btn-sm btn-warning">
+                                                ✏️ Edit
+                                            </a>
+                                            <form action="{{ route('penggunaan.destroy', $p->penggunaan_id) }}" method="POST"
+                                                style="display:inline;"
+                                                onsubmit="return confirm('⚠️ Yakin ingin menghapus data ini?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-danger">
+                                                    🗑️ Hapus
+                                                </button>
+                                            </form>
+                                        @endif
                                     </td>
                                 </tr>
                             @empty

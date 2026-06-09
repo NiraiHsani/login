@@ -66,16 +66,23 @@ Route::resource('penerimaan', PenerimaanController::class)
     ->except(['create', 'store']); // ← PENTING: Exclude create & store agar tidak bentrok
 
 // Tambah di routes/web.php
+//RESOURCE ROUTE DULU (agar custom routes tidak bentrok)
 Route::resource('penggunaan', \App\Http\Controllers\PenggunaanController::class);
 
-// Tambah di bawah route resource penggunaan
 Route::get('/penggunaan/clone/{from_id}/{to_type}', [PenggunaanController::class, 'createClone'])
     ->where('to_type', 'racik|kitchen|pemorsian|operasional')
     ->name('penggunaan.create.clone');
 
-// Optional: Route khusus dari penerimaan
 Route::get('/penggunaan/from-penerimaan/{penerimaan_id}', [PenggunaanController::class, 'create'])
     ->name('penggunaan.create.from-penerimaan');
+
+Route::patch('/penggunaan/{id}/mark-complete', [PenggunaanController::class, 'markComplete'])
+    ->name('penggunaan.mark-complete');
+
+// Jika mau custom route
+// Route::get('/penggunaan/{id}/edit', [PenggunaanController::class, 'edit'])->name('penggunaan.edit');
+// Route::put('/penggunaan/{id}', [PenggunaanController::class, 'update'])->name('penggunaan.update');
+// Route::delete('/penggunaan/{id}', [PenggunaanController::class, 'destroy'])->name('penggunaan.destroy');
 
 // Tambah di bawah route penggunaan
 Route::get('/laporan-jejak', [LaporanJejakController::class, 'index'])->name('laporan-jejak.index');
