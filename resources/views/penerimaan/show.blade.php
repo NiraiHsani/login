@@ -8,7 +8,7 @@
                 <div>
                     <div style="font-size:18px; font-weight:600;">📦 Detail Penerimaan</div>
                     <div style="font-size:13px; color:#888;">
-                        {{ \Carbon\Carbon::parse($penerimaan->tanggal_penerimaan)->translatedFormat('d F Y') }}
+                        {{ \Carbon\Carbon::parse($penerimaan->tanggal_penerimaan)->translatedFormat('d F Y H:i') }} WIB
                     </div>
                 </div>
 
@@ -38,7 +38,7 @@
                 <div>
                     <div style="font-size:12px; color:#888;">📅 Tanggal Terima</div>
                     <div style="font-weight:600;">
-                        {{ \Carbon\Carbon::parse($penerimaan->tanggal_penerimaan)->format('d/m/Y') }}
+                        {{ \Carbon\Carbon::parse($penerimaan->tanggal_penerimaan)->format('d/m/Y H:i') }} WIB
                     </div>
                 </div>
                 <div>
@@ -106,6 +106,7 @@
                             <th>Subtotal</th>
                             <th>Foto Baik</th>
                             <th>Foto Rusak</th>
+                            <th>Foto Timbangan</th>
                             <th>Keterangan</th>
                         </tr>
                     </thead>
@@ -148,6 +149,15 @@
                                         <span style="color:#ccc;">Tidak Ada</span>
                                     @endif
                                 </td>
+                                <td class="text-center">
+                                    @if($d->foto_timbangan)
+                                        <img src="{{ asset('storage/' . $d->foto_timbangan) }}"
+                                            style="width:40px; height:40px; object-fit:cover; border-radius:4px; cursor:pointer;"
+                                            title="Foto Timbangan" onclick="window.open(this.src, '_blank')">
+                                    @else
+                                        <span style="color:#ccc;">Tidak Ada</span>
+                                    @endif
+                                </td>
                                 <td>{{ $d->keterangan ?? '-' }}</td>
                             </tr>
                         @endforeach
@@ -155,12 +165,12 @@
                     {{-- FOOTER TOTAL --}}
                     <tfoot style="background:#f8f9fa; font-weight:600;">
                         <tr>
-                            <td colspan="8" style="text-align:right;">TOTAL:</td> {{-- Ubah 7 → 8 --}}
+                            <td colspan="8" style="text-align:right;">TOTAL:</td>
                             <td class="text-success">
                                 Rp
                                 {{ number_format($penerimaan->details->sum(fn($d) => $d->harga_satuan * $d->jumlah_datang), 0, ',', '.') }}
                             </td>
-                            <td colspan="3"></td> {{-- Ubah 2 → 3 --}}
+                            <td colspan="4"></td>
                         </tr>
                     </tfoot>
                 </table>
@@ -179,7 +189,8 @@
             </a>
         @endif
 
-        <button class="btn btn-outline-success" onclick="window.print()">🖨️ Cetak</button>
+        <a href="{{ route('penerimaan.struk', $penerimaan->penerimaan_id) }}" class="btn btn-outline-dark" target="_blank">🧾 Struk</a>
+        <a href="{{ route('penerimaan.export-laporan', $penerimaan->penerimaan_id) }}" class="btn btn-success">📄 Laporan Word</a>
     </div>
     </div>
 @endsection

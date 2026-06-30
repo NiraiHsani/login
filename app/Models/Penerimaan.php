@@ -19,7 +19,7 @@ class Penerimaan extends Model
         'tanggal_penerimaan',
         'nomor_nota',
         'status',
-        'dibuat_oleh',
+        'user_id',
         'foto_nota'
     ];
 
@@ -33,6 +33,11 @@ class Penerimaan extends Model
     public function details()
     {
         return $this->hasMany(PenerimaanDetail::class, 'penerimaan_id', 'penerimaan_id');
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id', 'user_id');
     }
 
     /**

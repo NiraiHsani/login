@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 
 class MasterBahan extends Model
@@ -92,32 +93,11 @@ class MasterBahan extends Model
     // Tambahkan method ini di class MasterBahan
     public function getStokTersediaAttribute()
     {
-        $penerimaan = $this->penerimaanDetails()->sum('jumlah_baik');
-
-        $penggunaan = $this->penggunaanDetails()
-            ->selectRaw('SUM(jumlah_digunakan - COALESCE(jumlah_retur, 0)) as total')
-            ->value('total') ?? 0;
-
-        return max(0, $penerimaan - $penggunaan);
+        $view = DB::table('view_stok_lengkap')
+            ->where('master_bahan_id', $this->master_bahan_id)
+            ->first();
+        
+        return $view ? (float) $view->stok_akhir : 0;
     }
 
 }
-// ======================
-// RELASI
-// ======================
-
-//     public function rencanaDetail()
-//     {
-//         return $this->hasMany(RencanaDetail::class, 'master_bahan_id');
-//     }
-
-//     public function penerimaanDetail()
-//     {
-//         return $this->hasMany(PenerimaanDetail::class, 'master_bahan_id');
-//     }
-
-//     public function penggunaanDetail()
-//     {
-//         return $this->hasMany(PenggunaanDetail::class, 'master_bahan_id');
-//     }
-// }

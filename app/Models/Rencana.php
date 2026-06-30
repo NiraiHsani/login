@@ -25,7 +25,7 @@ class Rencana extends Model
         'tanggal_selesai',
         'jumlah_porsi',
         'no_nota',        // ← TAMBAHKAN: untuk referensi nota unik
-        'dibuat_oleh',
+        'user_id',
         'status',
         'approved_by',
         'approved_at',
@@ -40,5 +40,15 @@ class Rencana extends Model
     public function details()
     {
         return $this->hasMany(RencanaDetail::class, 'rencana_id', 'rencana_id');
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id', 'user_id');
+    }
+
+    public function approver()
+    {
+        return $this->belongsTo(User::class, 'approved_by', 'user_id');
     }
 }

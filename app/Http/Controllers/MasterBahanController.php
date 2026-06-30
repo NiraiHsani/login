@@ -53,7 +53,7 @@ class MasterBahanController extends Controller
     {
         // Validasi ketat agar data sesuai database
         $validated = $request->validate([
-            'nama_bahan' => 'required|string|max:100|unique:master_bahan,nama_bahan',
+            'nama_bahan' => 'required|string|max:50|unique:master_bahan,nama_bahan',
             'kategori' => 'required|in:sekali_pakai,berulang',
             'jenis' => 'required|in:makanan,operasional',
             'lokasi_simpan' => 'required|in:basah,kering',
@@ -91,7 +91,7 @@ class MasterBahanController extends Controller
     {
         // Validasi (unique diabaikan untuk ID yang sedang diedit)
         $validated = $request->validate([
-            'nama_bahan' => 'required|string|max:100|unique:master_bahan,nama_bahan,' . $masterBahan->master_bahan_id . ',master_bahan_id',
+            'nama_bahan' => 'required|string|max:50|unique:master_bahan,nama_bahan,' . $masterBahan->master_bahan_id . ',master_bahan_id',
             'kategori' => 'required|in:sekali_pakai,berulang',
             'jenis' => 'required|in:makanan,operasional',
             'lokasi_simpan' => 'required|in:basah,kering',

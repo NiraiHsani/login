@@ -30,7 +30,7 @@
            name="tanggal_selesai" 
            id="tanggal_selesai"
            class="form-control form-control-lg" 
-           value="{{ old('tanggal_selesai', $rencana->tanggal_selesai ?? now()->addDay()->format('Y-m-d\TH:i')) }}"
+           value="{{ old('tanggal_selesai', $rencana->tanggal_selesai ?? now()->format('Y-m-d\TH:i')) }}"
            required>
 </div>
                 <div class="col-md-4">
@@ -394,13 +394,6 @@
                 }
             }
 
-            // Fungsi update max date untuk tanggal_mulai (optional - untuk edit)
-            function updateMaxTanggalMulai() {
-                if (tanggalSelesai.value) {
-                    tanggalMulai.setAttribute('max', tanggalSelesai.value);
-                }
-            }
-
             // Event listener saat tanggal_mulai berubah
             tanggalMulai.addEventListener('change', updateMinTanggalSelesai);
 
@@ -413,9 +406,8 @@
                 }
             });
 
-            // Jalankan saat halaman load (untuk mode edit)
+            // Jalankan saat halaman load
             updateMinTanggalSelesai();
-            updateMaxTanggalMulai();
         });
 
         // ✅ VALIDASI FORM: Blokir submit jika bahan tidak dipilih dari daftar

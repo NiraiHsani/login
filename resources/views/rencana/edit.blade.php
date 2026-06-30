@@ -47,7 +47,7 @@
            name="tanggal_selesai" 
            id="tanggal_selesai"
            class="form-control form-control-lg" 
-           value="{{ old('tanggal_selesai', $rencana->tanggal_selesai ?? now()->addDay()->format('Y-m-d\TH:i')) }}"
+           value="{{ old('tanggal_selesai', $rencana->tanggal_selesai ?? now()->format('Y-m-d\TH:i')) }}"
            required>
 </div>
                 <div class="col-md-4">
@@ -435,11 +435,6 @@
             // Event listener: Saat tanggal_mulai berubah
             tanggalMulai.addEventListener('change', function() {
                 updateMinTanggalSelesai();
-                
-                // Di mode EDIT: Update max tanggal_mulai jika tanggal_selesai sudah ada
-                if (tanggalSelesai.value) {
-                    tanggalMulai.setAttribute('max', tanggalSelesai.value);
-                }
             });
             
             // Event listener: Saat tanggal_selesai berubah

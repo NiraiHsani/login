@@ -35,7 +35,7 @@
                     </div>
                     <div class="col-md-4">
                         <div class="text-muted small">👤 Dicatat Oleh</div>
-                        <div class="fw-bold">{{ $penggunaan->dicatat_oleh ?? '-' }}</div>
+                        <div class="fw-bold">{{ optional($penggunaan->user)->nama ?? $penggunaan->user_id ?? '-' }}</div>
                     </div>
                     <div class="col-md-4">
                         <div class="text-muted small">🍱 Jumlah Porsi</div>

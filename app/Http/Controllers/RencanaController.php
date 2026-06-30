@@ -9,6 +9,7 @@ use App\Models\Supplier;
 use App\Models\Satuan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
+use App\Helpers\NotifikasiHelper;
 
 class RencanaController extends Controller
 {
@@ -31,7 +32,7 @@ class RencanaController extends Controller
         }
 
         //  Ambil data fresh dari database
-        $data = $query->latest('rencana_id')->get();
+        $data = $query->latest('rencana_id')->paginate(10);
 
         // Hitung total per rencana
         foreach ($data as $r) {
@@ -86,21 +87,20 @@ class RencanaController extends Controller
                 'jumlah_porsi' => $request->jumlah_porsi,
                 'no_nota' => $noNota,      // ← Simpan No. Nota unik
                 'status' => 'draft',        // Default status: draft (menunggu approval)
-                'dibuat_oleh' => null,      // Sementara null, nanti +auth
+                'user_id' => session('user_id'),
             ]);
+
+            // ✅ NOTIFIKASI: Kirim ke Pimpinan untuk approval
+            NotifikasiHelper::kirimKeRole(
+                'pimpinan',
+                '📋 Rencana Baru Masuk',
+                'Halo Pimpinan, ada rencana baru dari Akuntansi yang perlu direview. Silakan cek menu Approval Rencana.',
+                'warning'
+            );
 
             foreach ($request->detail ?? [] as $d) {
                 // Skip jika tidak lengkap
-                if (empty($d['bahan_nama']) || empty($d['qty']) || empty($d['harga'])) {
-                    continue;
-                }
-
-                //  KONVERSI NAMA BAHAN → ID
-                // Cari master_bahan_id berdasarkan nama yang diketik user
-                $bahan = MasterBahan::where('nama_bahan', $d['bahan_nama'])->first();
-
-                if (!$bahan) {
-                    // Opsional: bisa throw error atau skip
+                if (empty($d['bahan']) || empty($d['qty']) || empty($d['harga'])) {
                     continue;
                 }
 
@@ -109,7 +109,7 @@ class RencanaController extends Controller
 
                 RencanaDetail::create([
                     'rencana_id' => $rencana->rencana_id,
-                    'master_bahan_id' => $bahan->master_bahan_id,  // ✅ Pakai ID dari lookup
+                    'master_bahan_id' => $d['bahan'],
                     'supplier_id' => $d['supplier'],
                     'jumlah_rencana' => $d['qty'],
                     'harga' => $hargaBersih,
@@ -176,6 +176,14 @@ class RencanaController extends Controller
                 'jumlah_porsi' => $request->jumlah_porsi,
             ]);
 
+            // ✅ NOTIFIKASI: Rencana direvisi - kirim ke Pimpinan lagi
+            NotifikasiHelper::kirimKeRole(
+                'pimpinan',
+                '🔄 Rencana Direvisi',
+                'Rencana nomor ' . $rencana->no_nota . ' telah direvisi oleh Akuntansi. Mohon review ulang untuk persetujuan.',
+                'warning'
+            );
+
             // Hapus detail lama
             RencanaDetail::where('rencana_id', $id)->delete();
 
@@ -221,29 +229,29 @@ class RencanaController extends Controller
      * Halaman Approval Pimpinan (List rencana menunggu/revisi)
      */
     public function approvalIndex(Request $request)
-{
-    $query = Rencana::with(['details.bahan', 'details.supplier', 'details.satuan'])
-        ->whereIn('status', ['menunggu', 'revisi', 'disetujui']);
-    
-    // Search
-    if ($request->filled('search')) {
-        $query->where(function($q) use ($request) {
-            $q->where('no_nota', 'like', '%' . $request->search . '%')
-              ->orWhere('tanggal_mulai', 'like', '%' . $request->search . '%');
-        });
-    }
-    
-    // Filter status (optional)
-    if ($request->filled('status')) {
-        $query->where('status', $request->status);
-    }
-    
-    $rencana = $query->latest('created_at')->paginate(10);
-    
-    return view('rencana.approval-index', compact('rencana'));
-}
+    {
+        $query = Rencana::with(['details.bahan', 'details.supplier', 'details.satuan'])
+            ->whereIn('status', ['menunggu', 'revisi', 'disetujui']);
 
-    
+        // Search
+        if ($request->filled('search')) {
+            $query->where(function ($q) use ($request) {
+                $q->where('no_nota', 'like', '%' . $request->search . '%')
+                    ->orWhere('tanggal_mulai', 'like', '%' . $request->search . '%');
+            });
+        }
+
+        // Filter status (optional)
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        $rencana = $query->latest('created_at')->paginate(10);
+
+        return view('rencana.approval-index', compact('rencana'));
+    }
+
+
 
     /**
      * Halaman Review Detail Rencana
@@ -267,7 +275,7 @@ class RencanaController extends Controller
     {
         $validated = $request->validate([
             'action' => 'required|in:setujui,revisi',
-            'catatan' => 'nullable|string|max:500',
+            'catatan' => 'nullable|string|max:100',
         ]);
 
         // Validasi manual: catatan wajib jika revisi
@@ -285,6 +293,31 @@ class RencanaController extends Controller
                 'approved_by' => 1,
                 'approved_at' => now(),
             ]);
+
+            if ($rencana->status === 'disetujui') {
+                // ✅ NOTIFIKASI: Rencana disetujui - kirim ke Akuntansi & Logistik
+                NotifikasiHelper::kirimKeRole(
+                    'akuntansi',
+                    '✅ Rencana Disetujui',
+                    'Rencana nomor ' . $rencana->no_nota . ' telah DISETUJUI oleh Pimpinan. Silakan lanjutkan ke proses penerimaan.',
+                    'success'
+                );
+
+                NotifikasiHelper::kirimKeRole(
+                    'logistik',
+                    '📦 Rencana Disetujui - Siap Diterima',
+                    'Rencana nomor ' . $rencana->no_nota . ' telah disetujui. Silakan cek menu "Pilih Rencana" untuk melakukan penerimaan barang.',
+                    'info'
+                );
+            } else {
+                // ✅ NOTIFIKASI: Perlu revisi - kirim ke Akuntansi
+                NotifikasiHelper::kirimKeRole(
+                    'akuntansi',
+                    '⚠️ Rencana Perlu Revisi',
+                    'Rencana nomor ' . $rencana->no_nota . ' perlu direvisi. Catatan: ' . $validated['catatan'],
+                    'error'
+                );
+            }
 
             DB::commit();
 

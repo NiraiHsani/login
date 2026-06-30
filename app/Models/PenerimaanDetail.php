@@ -19,6 +19,7 @@ class PenerimaanDetail extends Model
         'harga_satuan',
         'foto_baik',
         'foto_rusak',
+        'foto_timbangan',
         'keterangan',
         'supplier_id',
     ];

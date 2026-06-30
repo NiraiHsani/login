@@ -6,15 +6,39 @@ use App\Models\Penggunaan;
 use App\Models\PenggunaanDetail;
 use App\Models\MasterBahan;
 use Illuminate\Http\Request;
+use App\Helpers\NotifikasiHelper;
 use Illuminate\Support\Facades\DB;
 
 class PenggunaanController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $penggunaan = Penggunaan::with(['details.bahan', 'details.bahan.satuan'])
-            ->latest('penggunaan_id')
-            ->paginate(10);
+        $query = Penggunaan::with(['details.bahan', 'details.bahan.satuan']);
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('keterangan', 'like', "%{$search}%")
+                  ->orWhere('jenis_penggunaan', 'like', "%{$search}%")
+                  ->orWhereHas('details.bahan', function ($q2) use ($search) {
+                      $q2->where('nama_bahan', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        if ($request->filled('jenis_penggunaan')) {
+            $query->where('jenis_penggunaan', $request->jenis_penggunaan);
+        }
+
+        if ($request->filled('tanggal_dari')) {
+            $query->whereDate('tanggal_penggunaan', '>=', $request->tanggal_dari);
+        }
+
+        if ($request->filled('tanggal_sampai')) {
+            $query->whereDate('tanggal_penggunaan', '<=', $request->tanggal_sampai);
+        }
+
+        $penggunaan = $query->latest('penggunaan_id')->paginate(10);
 
         return view('penggunaan.index', compact('penggunaan'));
     }
@@ -70,8 +94,13 @@ class PenggunaanController extends Controller
             $prefillJumlahPorsi = $parent->jumlah_porsi;
 
             foreach ($parent->details as $detail) {
-                // ✅ STOK = Netto dari tahap sebelumnya (jumlah_digunakan - jumlah_retur)
+                // hitung netto dari tahap sebelumnya
                 $nettoDariTahapSebelumnya = $detail->jumlah_digunakan - ($detail->jumlah_retur ?? 0);
+
+                // FILTER: JANGAN BAWA BAHAN YANG NETTONYA 0
+                if ($nettoDariTahapSebelumnya <= 0) {
+                    continue; // Skip bahan ini, jangan dibawa ke tahap selanjutnya
+                }
 
                 $prefillDetails[] = [
                     'master_bahan_id' => $detail->master_bahan_id,
@@ -82,7 +111,7 @@ class PenggunaanController extends Controller
                     'satuan' => $detail->bahan->satuan->nama_satuan ?? 'pcs',
                     'keterangan' => null,
                     'is_from_parent' => true,
-                    'stok_tersedia' => $nettoDariTahapSebelumnya, // ✅ STOK = NETTO SEBELUMNYA
+                    'stok_tersedia' => $nettoDariTahapSebelumnya,
                 ];
             }
         }
@@ -124,7 +153,7 @@ class PenggunaanController extends Controller
             'detail.*.parent_detail_id' => 'nullable|exists:penggunaan_detail,penggunaan_detail_id',
             'detail.*.jumlah_digunakan' => 'required|numeric|min:0.01',
             'detail.*.jumlah_retur' => 'nullable|numeric|min:0',
-            'detail.*.keterangan' => 'nullable|string|max:255',
+            'detail.*.keterangan' => 'nullable|string|max:100',
         ]);
 
         // VALIDASI STOK SERVER-SIDE
@@ -174,17 +203,20 @@ class PenggunaanController extends Controller
                 'tanggal_penggunaan' => $request->tanggal_penggunaan,
                 'jenis_penggunaan' => $request->jenis_penggunaan,
                 'jumlah_porsi' => $request->jumlah_porsi,
-                'dicatat_oleh' => session('user_name') ?? 'Staff',
+                'user_id' => session('user_id'),
+                'status' => 'proses', // ✅ DEFAULT STATUS
             ]);
 
             foreach ($request->detail as $d) {
+                $isInherited = isset($d['parent_detail_id']) && $d['parent_detail_id'];
+
                 PenggunaanDetail::create([
                     'penggunaan_id' => $penggunaan->penggunaan_id,
                     'master_bahan_id' => $d['master_bahan_id'],
                     'parent_detail_id' => $d['parent_detail_id'] ?? null,
                     'jumlah_digunakan' => $d['jumlah_digunakan'],
                     'jumlah_retur' => $d['jumlah_retur'] ?? 0,
-                    'is_inherited' => isset($d['parent_detail_id']) ? 1 : 0,
+                    'is_inherited' => $isInherited ? 1 : 0, // ✅ SET FLAG
                     'keterangan' => $d['keterangan'] ?? null,
                 ]);
             }
@@ -203,16 +235,20 @@ class PenggunaanController extends Controller
     {
         $penggunaan = Penggunaan::findOrFail($id);
 
-        // Tambah field 'status' atau 'is_completed' di tabel penggunaan
-        // Jika belum ada, buat migration:
-        // Schema::table('penggunaan', function (Blueprint $table) {
-        //     $table->enum('status', ['proses', 'selesai'])->default('proses');
-        // });
-
         $penggunaan->update([
-            'status' => 'selesai', // atau 'is_completed' => true
+            'status' => 'selesai',
             'completed_at' => now(),
         ]);
+
+        // ✅ Notifikasi ke semua user
+        NotifikasiHelper::kirimKeSemua(
+            '📋 Penggunaan Hari Ini Selesai',
+            'Penggunaan bahan untuk tanggal ' . date('d/m/Y', strtotime($penggunaan->tanggal_penggunaan)) . ' telah SELESAI dan tidak bisa diedit lagi.',
+            'success'
+        );
+
+        // ✅ TAMBAHKAN INI: Cek stok menipis setelah penggunaan
+        NotifikasiHelper::cekStokMenipis();
 
         return redirect()->route('penggunaan.show', $id)
             ->with('success', '✅ Proses ditandai sebagai SELESAI pada ' . now()->format('d/m/Y H:i'));
@@ -273,89 +309,89 @@ class PenggunaanController extends Controller
     }
 
     public function edit($id)
-{
-    $penggunaan = Penggunaan::with(['details.bahan.satuan'])
-        ->findOrFail($id);
+    {
+        $penggunaan = Penggunaan::with(['details.bahan.satuan'])
+            ->findOrFail($id);
 
-    if ($penggunaan->status === 'selesai') {
-        return back()->with('error', '❌ Tidak bisa edit data yang sudah selesai');
-    }
-
-    $bahan = MasterBahan::where('is_active', 1)->with('satuan')->get();
-
-    // ✅ PREPARE JSON DATA
-    $bahanJson = $bahan->map(function ($b) {
-        return [
-            'master_bahan_id' => $b->master_bahan_id,
-            'nama_bahan' => $b->nama_bahan,
-            'stok_tersedia' => $b->stok_tersedia ?? 0,
-            'satuan' => $b->satuan->nama_satuan ?? 'pcs',
-        ];
-    });
-
-    $jenisList = [
-        'racik' => '🥕 Racik (Sortir, Cuci, Potong)',
-        'kitchen' => '🍳 Kitchen (Masak)',
-        'pemorsian' => '🍱 Pemorsian (Bagi Porsi)',
-        'operasional' => '🧹 Operasional (HK, Staff, Cuci)',
-    ];
-
-    // ✅ PREPARE EXISTING DETAILS
-    $existingDetails = [];
-    foreach ($penggunaan->details as $detail) {
-        $isFromParent = !empty($detail->parent_detail_id);
-        
-        // Hitung stok tersedia
-        if ($isFromParent) {
-            // Stok = netto dari parent detail
-            $parentDetail = PenggunaanDetail::find($detail->parent_detail_id);
-            $stokTersedia = $parentDetail 
-                ? ($parentDetail->jumlah_digunakan - ($parentDetail->jumlah_retur ?? 0))
-                : 0;
-        } else {
-            // ✅ UNTUK BAHAN MANUAL: Cek apakah ada parent penggunaan
-            $parentPenggunaan = Penggunaan::whereHas('details', function($query) use ($detail, $penggunaan) {
-                $query->where('master_bahan_id', $detail->master_bahan_id)
-                      ->where('penggunaan_id', '<', $penggunaan->penggunaan_id)
-                      ->whereDate('tanggal_penggunaan', '<=', $penggunaan->tanggal_penggunaan);
-            })->latest('penggunaan_id')->first();
-            
-            if ($parentPenggunaan) {
-                // Ada parent, ambil netto dari parent
-                $parentDetail = $parentPenggunaan->details()
-                    ->where('master_bahan_id', $detail->master_bahan_id)
-                    ->first();
-                $stokTersedia = $parentDetail 
-                    ? ($parentDetail->jumlah_digunakan - ($parentDetail->jumlah_retur ?? 0))
-                    : ($detail->bahan->stok_tersedia ?? 0);
-            } else {
-                // Tidak ada parent, pakai stok master
-                $stokTersedia = $detail->bahan->stok_tersedia ?? 0;
-            }
+        if ($penggunaan->status === 'selesai') {
+            return back()->with('error', '❌ Tidak bisa edit data yang sudah selesai');
         }
 
-        $existingDetails[] = [
-            'detail_id' => $detail->penggunaan_detail_id,
-            'master_bahan_id' => $detail->master_bahan_id,
-            'nama_bahan' => $detail->bahan->nama_bahan,
-            'parent_detail_id' => $detail->parent_detail_id,
-            'jumlah_digunakan' => $detail->jumlah_digunakan,
-            'jumlah_retur' => $detail->jumlah_retur ?? 0,
-            'satuan' => $detail->bahan->satuan->nama_satuan ?? 'pcs',
-            'keterangan' => $detail->keterangan,
-            'is_from_parent' => $isFromParent,
-            'stok_tersedia' => $stokTersedia,
-        ];
-    }
+        $bahan = MasterBahan::where('is_active', 1)->with('satuan')->get();
 
-    return view('penggunaan.edit', compact(
-        'penggunaan',
-        'bahan',
-        'bahanJson',
-        'jenisList',
-        'existingDetails'
-    ));
-}
+        // ✅ PREPARE JSON DATA
+        $bahanJson = $bahan->map(function ($b) {
+            return [
+                'master_bahan_id' => $b->master_bahan_id,
+                'nama_bahan' => $b->nama_bahan,
+                'stok_tersedia' => $b->stok_tersedia ?? 0,
+                'satuan' => $b->satuan->nama_satuan ?? 'pcs',
+            ];
+        });
+
+        $jenisList = [
+            'racik' => '🥕 Racik (Sortir, Cuci, Potong)',
+            'kitchen' => '🍳 Kitchen (Masak)',
+            'pemorsian' => '🍱 Pemorsian (Bagi Porsi)',
+            'operasional' => '🧹 Operasional (HK, Staff, Cuci)',
+        ];
+
+        // ✅ PREPARE EXISTING DETAILS
+        $existingDetails = [];
+        foreach ($penggunaan->details as $detail) {
+            $isFromParent = !empty($detail->parent_detail_id);
+
+            // Hitung stok tersedia
+            if ($isFromParent) {
+                // Stok = netto dari parent detail
+                $parentDetail = PenggunaanDetail::find($detail->parent_detail_id);
+                $stokTersedia = $parentDetail
+                    ? ($parentDetail->jumlah_digunakan - ($parentDetail->jumlah_retur ?? 0))
+                    : 0;
+            } else {
+                // ✅ UNTUK BAHAN MANUAL: Cek apakah ada parent penggunaan
+                $parentPenggunaan = Penggunaan::whereHas('details', function ($query) use ($detail, $penggunaan) {
+                    $query->where('master_bahan_id', $detail->master_bahan_id)
+                        ->where('penggunaan_id', '<', $penggunaan->penggunaan_id)
+                        ->whereDate('tanggal_penggunaan', '<=', $penggunaan->tanggal_penggunaan);
+                })->latest('penggunaan_id')->first();
+
+                if ($parentPenggunaan) {
+                    // Ada parent, ambil netto dari parent
+                    $parentDetail = $parentPenggunaan->details()
+                        ->where('master_bahan_id', $detail->master_bahan_id)
+                        ->first();
+                    $stokTersedia = $parentDetail
+                        ? ($parentDetail->jumlah_digunakan - ($parentDetail->jumlah_retur ?? 0))
+                        : ($detail->bahan->stok_tersedia ?? 0);
+                } else {
+                    // Tidak ada parent, pakai stok master
+                    $stokTersedia = $detail->bahan->stok_tersedia ?? 0;
+                }
+            }
+
+            $existingDetails[] = [
+                'detail_id' => $detail->penggunaan_detail_id,
+                'master_bahan_id' => $detail->master_bahan_id,
+                'nama_bahan' => $detail->bahan->nama_bahan,
+                'parent_detail_id' => $detail->parent_detail_id,
+                'jumlah_digunakan' => $detail->jumlah_digunakan,
+                'jumlah_retur' => $detail->jumlah_retur ?? 0,
+                'satuan' => $detail->bahan->satuan->nama_satuan ?? 'pcs',
+                'keterangan' => $detail->keterangan,
+                'is_from_parent' => $isFromParent,
+                'stok_tersedia' => $stokTersedia,
+            ];
+        }
+
+        return view('penggunaan.edit', compact(
+            'penggunaan',
+            'bahan',
+            'bahanJson',
+            'jenisList',
+            'existingDetails'
+        ));
+    }
 
     public function update(Request $request, $id)
     {
@@ -365,7 +401,7 @@ class PenggunaanController extends Controller
             return back()->with('error', '❌ Tidak bisa update data yang sudah selesai');
         }
 
-        // ✅ VALIDASI SAMA DENGAN STORE
+        // ✅ VALIDASI
         $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
             'tanggal_penggunaan' => 'required|date',
             'jenis_penggunaan' => 'required|in:racik,kitchen,pemorsian,operasional',
@@ -374,14 +410,15 @@ class PenggunaanController extends Controller
             'detail.*.master_bahan_id' => 'required|exists:master_bahan,master_bahan_id',
             'detail.*.jumlah_digunakan' => 'required|numeric|min:0.01',
             'detail.*.jumlah_retur' => 'nullable|numeric|min:0',
-            'detail.*.keterangan' => 'nullable|string|max:255',
+            'detail.*.keterangan' => 'nullable|string|max:100',
         ]);
 
-        // ✅ VALIDASI STOK SERVER-SIDE (SAMA DENGAN STORE)
+        // ✅ VALIDASI STOK SERVER-SIDE
         if (!$validator->fails()) {
             foreach ($request->detail as $index => $detail) {
-                // Skip untuk row dari parent
+                // ✅ SKIP VALIDASI STOK UNTUK ITEM INHERITED (dari tahap sebelumnya)
                 if (isset($detail['parent_detail_id']) && $detail['parent_detail_id']) {
+                    // Hanya validasi: jumlah tidak boleh lebih dari netto parent
                     $parentDetail = PenggunaanDetail::find($detail['parent_detail_id']);
                     if ($parentDetail) {
                         $nettoSebelumnya = $parentDetail->jumlah_digunakan - ($parentDetail->jumlah_retur ?? 0);
@@ -392,10 +429,10 @@ class PenggunaanController extends Controller
                             );
                         }
                     }
-                    continue;
+                    continue; // ✅ SKIP validasi stok master
                 }
 
-                // Validasi untuk bahan manual
+                // ✅ VALIDASI STOK MASTER HANYA UNTUK BAHAN BARU (is_inherited=0)
                 $bahan = MasterBahan::find($detail['master_bahan_id']);
                 if ($bahan && $detail['jumlah_digunakan'] > ($bahan->stok_tersedia ?? 0)) {
                     $validator->errors()->add(
@@ -422,15 +459,17 @@ class PenggunaanController extends Controller
             // ✅ HAPUS DETAIL LAMA
             $penggunaan->details()->delete();
 
-            // ✅ SIMPAN DETAIL BARU (SAMA DENGAN STORE)
+            // ✅ SIMPAN DETAIL BARU DENGAN is_inherited YANG BENAR
             foreach ($request->detail as $d) {
+                $isInherited = isset($d['parent_detail_id']) && !empty($d['parent_detail_id']);
+
                 PenggunaanDetail::create([
                     'penggunaan_id' => $penggunaan->penggunaan_id,
                     'master_bahan_id' => $d['master_bahan_id'],
-                    'parent_detail_id' => $d['parent_detail_id'] ?? null,
+                    'parent_detail_id' => $isInherited ? $d['parent_detail_id'] : null,
                     'jumlah_digunakan' => $d['jumlah_digunakan'],
                     'jumlah_retur' => $d['jumlah_retur'] ?? 0,
-                    'is_inherited' => isset($d['parent_detail_id']) && $d['parent_detail_id'] ? 1 : 0,
+                    'is_inherited' => $isInherited ? 1 : 0, // ✅ PENTING!
                     'keterangan' => $d['keterangan'] ?? null,
                 ]);
             }

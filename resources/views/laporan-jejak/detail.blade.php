@@ -79,7 +79,7 @@
                         <input type="date" name="tanggal_sampai" class="form-control rounded-3"
                             value="{{ $tanggalSampai ?? '' }}">
                     </div>
-                    <a href="{{ route('laporan-jejak.export-pdf', $bahan->master_bahan_id) }}"
+                    <a href="{{ route('laporan-jejak.export-pdf', $bahan->master_bahan_id) }}?tanggal_dari={{ $tanggalDari }}&tanggal_sampai={{ $tanggalSampai }}"
             class="btn btn-danger rounded-3 flex-fill">
             📄 Download PDF Resmi
         </a>
@@ -89,12 +89,14 @@
                         </button>
                     </div>
                     <div class="col-md-3 d-flex gap-2">
-                        <button type="button" onclick="exportToExcel()" class="btn btn-success rounded-3 flex-fill">
+                        <a href="{{ route('laporan-jejak.export-excel', $bahan->master_bahan_id) }}?tanggal_dari={{ $tanggalDari }}&tanggal_sampai={{ $tanggalSampai }}"
+                            class="btn btn-success rounded-3 flex-fill">
                             📥 Excel
-                        </button>
-                        <button type="button" onclick="exportToPDF()" class="btn btn-danger rounded-3 flex-fill">
-                            📄 PDF
-                        </button>
+                        </a>
+                        <a href="{{ route('laporan-jejak.export-word', $bahan->master_bahan_id) }}?tanggal_dari={{ $tanggalDari }}&tanggal_sampai={{ $tanggalSampai }}"
+                            class="btn btn-primary rounded-3 flex-fill">
+                            📄 Word
+                        </a>
                     </div>
                 </form>
             </div>

@@ -32,8 +32,8 @@
                 <div class="row g-3">
                     <div class="col-md-4">
                         <label class="fw-bold fs-6 mb-2">📅 Tanggal Penerimaan</label>
-                        <input type="date" name="tanggal_penerimaan" class="form-control form-control-lg rounded-3"
-                            value="{{ date('Y-m-d') }}" required style="font-size: 1.1rem;">
+                        <input type="datetime-local" name="tanggal_penerimaan" class="form-control form-control-lg rounded-3"
+                            value="{{ now()->format('Y-m-d\TH:i') }}" required style="font-size: 1.1rem;">
                     </div>
                     <div class="col-md-4">
                         <label class="fw-bold fs-6 mb-2">🧾 Nomor Nota</label>
@@ -43,20 +43,25 @@
                         <small class="text-muted">Auto dari rencana</small>
                     </div>
                     <div class="col-md-4">
-                        <label class="fw-bold fs-6 mb-2">📷 Foto Nota (Maksimal 3 file)</label>
+                        <label class="fw-bold fs-6 mb-2">📷 Foto Nota (Maksimal 10 file)</label>
                         
-                        <!-- Input file basic, tanpa JavaScript -->
                         <input type="file" 
+                            id="fotoNotaInput"
                             name="foto_nota[]" 
                             class="form-control form-control-lg rounded-3"
                             accept="image/*" 
                             multiple 
                             style="font-size: 1rem;">
                         
+                        <div id="fotoNotaList" class="mt-2">
+                            <small class="text-muted">Belum ada foto dipilih</small>
+                        </div>
+                        <input type="hidden" id="fotoNotaFiles" value="">
+                        
                         <small class="text-muted d-block mt-1" style="font-size: 0.8rem;">
-                            ✅ Format: JPG, JPEG, PNG • Max 2MB per file • Maksimal 3 file
-                            ✅ Langsung upload 3 sekaligus, bukan 1 per 1 di upload nota
-                            ✅ Semua upload foto baik/rusak maks 2 MB
+                            ✅ Format: JPG, JPEG, PNG • Max 2MB per file • Maksimal 10 file
+                            ✅ Langsung upload 10 sekaligus, bukan 1 per 1 di upload nota
+                            ✅ Semua upload foto baik/rusak/timbangan maks 2 MB
                         </small>
                     </div>
                 </div>
@@ -81,6 +86,7 @@
                                 <th>Harga</th>
                                 <th>Foto Baik</th>
                                 <th>Foto Rusak</th>
+                                <th>Foto Timbangan</th>
                                 <th>Keterangan</th>
                                 <th>Aksi</th>
                             </tr>
@@ -159,6 +165,10 @@
                                     </td>
                                     <td>
                                         <input type="file" name="detail[{{ $loop->index }}][foto_rusak]"
+                                            class="form-control rounded-3" accept="image/*">
+                                    </td>
+                                    <td>
+                                        <input type="file" name="detail[{{ $loop->index }}][foto_timbangan]"
                                             class="form-control rounded-3" accept="image/*">
                                     </td>
                                     <td>
@@ -315,23 +325,61 @@ document.addEventListener('DOMContentLoaded', function () {
     // Auto-hitung rusak
     document.getElementById('tabel-penerimaan').addEventListener('input', function (e) {
         let target = e.target;
-        if (target.dataset.role === 'baik' || target.dataset.role === 'datang') {
-            hitungRusakSimple(target.closest('tr'));
+        let row = target.closest('tr');
+        
+        if (!row) return;
+        
+        // ✅ JIKA USER UBAH 'rusak' → HITUNG 'baik'
+        if (target.dataset.role === 'rusak') {
+            hitungBaikDariRusak(row);
         }
-        if (target.dataset.role === 'baik' || target.dataset.role === 'datang' || target.dataset.role === 'rusak') {
-            validasiRow(target.closest('tr'));
+        
+        // ✅ JIKA USER UBAH 'baik' → HITUNG 'rusak'
+        if (target.dataset.role === 'baik') {
+            hitungRusakDariBaik(row);
         }
+        
+        // ✅ JIKA USER UBAH 'datang' → HITUNG 'rusak' (default)
+        if (target.dataset.role === 'datang') {
+            hitungRusakDariBaik(row);
+        }
+        
+        // Validasi row
+        validasiRow(row);
     });
 
-    function hitungRusakSimple(row) {
+    // ✅ FUNGSI BARU: Hitung BAIK dari RUSAK
+    function hitungBaikDariRusak(row) {
+        let datang = parseFloat(row.querySelector('[data-role="datang"]').value) || 0;
+        let rusak = parseFloat(row.querySelector('[data-role="rusak"]').value) || 0;
+        let baikInput = row.querySelector('[data-role="baik"]');
+        
+        // ✅ BAIK = DATANG - RUSAK
+        let baik = datang - rusak;
+        
+        if (baik >= 0) {
+            baikInput.value = parseFloat(baik).toFixed(2);
+        } else {
+            // Jika rusak > datang, set rusak = 0
+            row.querySelector('[data-role="rusak"]').value = '0.00';
+            baikInput.value = parseFloat(datang).toFixed(2);
+        }
+    }
+
+    // ✅ FUNGSI BARU: Hitung RUSAK dari BAIK
+    function hitungRusakDariBaik(row) {
         let datang = parseFloat(row.querySelector('[data-role="datang"]').value) || 0;
         let baik = parseFloat(row.querySelector('[data-role="baik"]').value) || 0;
         let rusakInput = row.querySelector('[data-role="rusak"]');
+        
+        // ✅ RUSAK = DATANG - BAIK
         let rusak = datang - baik;
+        
         if (rusak >= 0) {
-            rusakInput.value = rusak.toFixed(2);
+            rusakInput.value = parseFloat(rusak).toFixed(2);
         } else {
-            row.querySelector('[data-role="baik"]').value = datang.toFixed(2);
+            // Jika baik > datang, set baik = datang
+            row.querySelector('[data-role="baik"]').value = parseFloat(datang).toFixed(2);
             rusakInput.value = '0.00';
         }
     }
@@ -340,6 +388,7 @@ document.addEventListener('DOMContentLoaded', function () {
         let datang = parseFloat(row.querySelector('[data-role="datang"]').value) || 0;
         let baik = parseFloat(row.querySelector('[data-role="baik"]').value) || 0;
         let rusak = parseFloat(row.querySelector('[data-role="rusak"]').value) || 0;
+        
         if (datang > 0 && Math.abs((baik + rusak) - datang) > 0.01) {
             row.classList.add('table-danger');
             row.title = `⚠️ Tidak valid: ${baik} + ${rusak} ≠ ${datang}`;
@@ -381,6 +430,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <td><input type="text" name="detail[${index}][harga_satuan]" class="form-control form-control-lg harga-input rounded-3" placeholder="7.500" required style="font-size: 1.1rem;"></td>
                 <td><input type="file" name="detail[${index}][foto_baik]" class="form-control rounded-3"></td>
                 <td><input type="file" name="detail[${index}][foto_rusak]" class="form-control rounded-3"></td>
+                <td><input type="file" name="detail[${index}][foto_timbangan]" class="form-control rounded-3"></td>
                 <td><input type="text" name="detail[${index}][keterangan]" class="form-control form-control-lg rounded-3" style="font-size: 1.1rem;"></td>
                 <td class="text-center"><button type="button" class="btn btn-danger btn-lg remove-row">🗑️</button></td>
             </tr>`;
@@ -619,10 +669,10 @@ document.querySelector('form').addEventListener('submit', function (e) {
         document.getElementById('fotoNotaInput').addEventListener('change', function(e) {
             let newFiles = Array.from(e.target.files);
             
-            // Tambah ke array (max 3)
+            // Tambah ke array (max 10)
             for (let file of newFiles) {
-                if (selectedFiles.length >= 3) {
-                    alert('⚠️ Maksimal 3 foto nota');
+                if (selectedFiles.length >= 10) {
+                    alert('⚠️ Maksimal 10 foto nota');
                     break;
                 }
                 // Cek duplikat
@@ -633,9 +683,6 @@ document.querySelector('form').addEventListener('submit', function (e) {
             
             // Update preview
             updateFotoNotaPreview();
-            
-            // Reset input agar bisa pilih file yang sama lagi
-            e.target.value = '';
         });
 
         // Update preview list

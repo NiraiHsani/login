@@ -34,8 +34,8 @@
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label class="fw-bold">📅 Tanggal Penggunaan<span class="text-danger">*</span></label>
-                            <input type="date" name="tanggal_penggunaan" class="form-control form-control-lg rounded-3"
-                                value="{{ old('tanggal_penggunaan', \Carbon\Carbon::parse($penggunaan->tanggal_penggunaan)->format('Y-m-d')) }}" required
+                            <input type="datetime-local" name="tanggal_penggunaan" class="form-control form-control-lg rounded-3"
+                                value="{{ old('tanggal_penggunaan', \Carbon\Carbon::parse($penggunaan->tanggal_penggunaan)->format('Y-m-d\TH:i')) }}" required
                                 oninvalid="this.setCustomValidity('Tanggal wajib diisi')"
                                 oninput="this.setCustomValidity('')">
                         </div>

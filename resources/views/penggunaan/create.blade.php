@@ -89,7 +89,7 @@
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label class="fw-bold">📅 Tanggal Penggunaan<span class="text-danger">*</span></label>
-                            <input type="date" name="tanggal_penggunaan" class="form-control form-control-lg rounded-3"
+                            <input type="datetime-local" name="tanggal_penggunaan" class="form-control form-control-lg rounded-3"
                                 value="{{ $tanggalDefault ?? date('Y-m-d') }}" required
                                 oninvalid="this.setCustomValidity('Tanggal wajib diisi')"
                                 oninput="this.setCustomValidity('')">

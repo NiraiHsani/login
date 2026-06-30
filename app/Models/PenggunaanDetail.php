@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
@@ -12,9 +13,11 @@ class PenggunaanDetail extends Model
     protected $fillable = [
         'penggunaan_id',
         'master_bahan_id',
-        'jumlah_digunakan',  // sesuai nama kolom kamu
+        'jumlah_digunakan',
         'jumlah_retur',
-        'keterangan',     // default 0.00
+        'parent_detail_id',   
+        'is_inherited',  
+        'keterangan',
     ];
 
     // Relasi
@@ -31,5 +34,10 @@ class PenggunaanDetail extends Model
     public function satuan()
     {
         return $this->hasOneThrough(Satuan::class, MasterBahan::class, 'master_bahan_id', 'satuan_id', 'master_bahan_id', 'satuan_id');
+    }
+
+    public function parentDetail()
+    {
+        return $this->belongsTo(PenggunaanDetail::class, 'parent_detail_id', 'penggunaan_detail_id');
     }
 }

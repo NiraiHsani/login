@@ -25,7 +25,12 @@
                         <form action="{{ route('penggunaan.index') }}" method="GET">
                             <div class="row g-3">
                                 <div class="col-md-3">
-                                    <label class="form-label fw-bold">📅 Tanggal Dari</label>
+                                    <label class="form-label fw-bold">Cari</label>
+                                    <input type="text" name="search" class="form-control rounded-3"
+                                        placeholder="Cari bahan, keterangan..." value="{{ request('search') }}">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bold">Tanggal Dari</label>
                                     <input type="date" name="tanggal_dari" class="form-control rounded-3"
                                         value="{{ request('tanggal_dari') }}">
                                 </div>
@@ -75,7 +80,7 @@
                             @forelse($penggunaan as $i => $p)
                                 <tr>
                                     <td>{{ $penggunaan->firstItem() + $i }}</td>
-                                    <td>{{ \Carbon\Carbon::parse($p->tanggal_penggunaan)->format('d/m/Y') }}</td>
+                                    <td>{{ \Carbon\Carbon::parse($p->tanggal_penggunaan)->format('d/m/Y H:i') }}</td>
                                     <td>
                                         @php
                                             $badge = match ($p->jenis_penggunaan) {
@@ -91,7 +96,7 @@
                                     </td>
                                     <td>{{ $p->jumlah_porsi ?? '-' }}</td>
                                     <td>{{ $p->details->count() }} item</td>
-                                    <td>{{ $p->dicatat_oleh ?? '-' }}</td>
+                                    <td>{{ optional($p->user)->nama ?? $p->user_id ?? '-' }}</td>
                                     <td>
                                         <a href="{{ route('penggunaan.show', $p->penggunaan_id) }}" class="btn btn-sm btn-info">
                                             👁 Detail

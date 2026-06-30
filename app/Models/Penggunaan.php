@@ -13,12 +13,19 @@ class Penggunaan extends Model
         'tanggal_penggunaan',
         'jenis_penggunaan',  // enum: racik, kitchen, pemorsian, operasional
         'jumlah_porsi',      // nullable
-        'dicatat_oleh',      // nullable (user ID atau nama)
+        'user_id',  
+        'status',        
+        'completed_at',     // nullable (user ID atau nama)
     ];
 
     // Relasi ke detail
     public function details()
     {
         return $this->hasMany(PenggunaanDetail::class, 'penggunaan_id', 'penggunaan_id');
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id', 'user_id');
     }
 }

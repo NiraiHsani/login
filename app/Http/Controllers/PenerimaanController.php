@@ -9,8 +9,8 @@ use App\Models\Rencana;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\Supplier;
+use App\Helpers\NotifikasiHelper;
 use App\Models\Satuan;
-
 
 
 class PenerimaanController extends Controller
@@ -80,11 +80,14 @@ class PenerimaanController extends Controller
             'detail.*.jumlah_baik' => 'required|numeric|min:0',
             'detail.*.jumlah_rusak' => 'required|numeric|min:0',
             'detail.*.harga_satuan' => 'required|numeric|min:0',
-            'detail.*.foto_baik' => 'nullable|image|max:2048|mimes:jpg,jpeg,png',
-            'detail.*.foto_rusak' => 'nullable|image|max:2048|mimes:jpg,jpeg,png',
+            'detail.*.foto_baik.*' => 'nullable|image|max:2048|mimes:jpg,jpeg,png',
+            'detail.*.foto_rusak.*' => 'nullable|image|max:2048|mimes:jpg,jpeg,png',
+            'detail.*.foto_timbangan.*' => 'nullable|image|max:2048|mimes:jpg,jpeg,png',
+            'detail.*.keterangan' => 'nullable|string|max:100',
         ], [
-            'detail.*.foto_baik.max' => 'Foto baik baris :position terlalu besar (max 2MB)',
-            'detail.*.foto_rusak.max' => 'Foto rusak baris :position terlalu besar (max 2MB)',
+            'detail.*.foto_baik.*.max' => 'Foto baik baris :position terlalu besar (max 2MB)',
+            'detail.*.foto_rusak.*.max' => 'Foto rusak baris :position terlalu besar (max 2MB)',
+            'detail.*.foto_timbangan.*.max' => 'Foto timbangan baris :position terlalu besar (max 2MB)',
             'foto_nota.*.max' => 'Foto nota ke-:position terlalu besar (max 2MB)',
         ]);
 
@@ -105,13 +108,13 @@ class PenerimaanController extends Controller
 
         DB::beginTransaction();
         try {
-            // Upload foto nota
+            // Upload foto nota (max 10 file)
             $fotoPaths = [];
             if ($request->hasFile('foto_nota')) {
                 foreach ($request->file('foto_nota') as $index => $foto) {
-                    if ($index >= 3)
+                    if ($index >= 10)
                         break;
-                    if ($foto->getSize() <= 2 * 1024 * 1024) {
+                    if ($foto->isValid() && $foto->getSize() <= 2 * 1024 * 1024) {
                         $fotoPaths[] = $foto->store('penerimaan/nota', 'public');
                     }
                 }
@@ -122,7 +125,7 @@ class PenerimaanController extends Controller
                 'tanggal_penerimaan' => $request->tanggal_penerimaan,
                 'nomor_nota' => $rencana->no_nota,
                 'status' => 'menunggu',
-                'dibuat_oleh' => null,
+                'user_id' => session('user_id'),
                 'foto_nota' => json_encode($fotoPaths),
             ]);
 
@@ -130,6 +133,7 @@ class PenerimaanController extends Controller
             foreach ($request->detail as $i => $d) {
                 $fotoBaikPath = null;
                 $fotoRusakPath = null;
+                $fotoTimbanganPath = null;
 
                 if (isset($request->file('detail')[$i]['foto_baik'])) {
                     $fotoBaikPath = $request->file('detail')[$i]['foto_baik']->store('penerimaan/baik', 'public');
@@ -137,6 +141,10 @@ class PenerimaanController extends Controller
 
                 if (isset($request->file('detail')[$i]['foto_rusak'])) {
                     $fotoRusakPath = $request->file('detail')[$i]['foto_rusak']->store('penerimaan/rusak', 'public');
+                }
+
+                if (isset($request->file('detail')[$i]['foto_timbangan'])) {
+                    $fotoTimbanganPath = $request->file('detail')[$i]['foto_timbangan']->store('penerimaan/timbangan', 'public');
                 }
 
                 $hargaInput = $d['harga_satuan'] ?? 0;
@@ -156,6 +164,7 @@ class PenerimaanController extends Controller
                     'harga_satuan' => $hargaSatuan,
                     'foto_baik' => $fotoBaikPath,
                     'foto_rusak' => $fotoRusakPath,
+                    'foto_timbangan' => $fotoTimbanganPath,
                     'keterangan' => $d['keterangan'] ?? null,
                 ]);
             }
@@ -177,17 +186,170 @@ class PenerimaanController extends Controller
     }
 
     // ======================
-    // LIST DATA (NEXT STEP)
+    // STRUK FORMAT (Alfamart Style)
     // ======================
-    public function index()
+    public function struk($id)
     {
         $penerimaan = Penerimaan::with([
+            'details.bahan.satuan',
+            'details.supplier',
+            'user'
+        ])->findOrFail($id);
+
+        return view('penerimaan.struk', compact('penerimaan'));
+    }
+
+    // ======================
+    // EXPORT LAPORAN PENERIMAAN (Word/HTML)
+    // ======================
+    public function exportLaporan($id)
+    {
+        $penerimaan = Penerimaan::with([
+            'details.bahan.satuan',
+            'details.supplier',
+            'user',
+            'rencana',
+        ])->findOrFail($id);
+
+        $html = '
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:w="urn:schemas-microsoft-com:office:word"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+            <meta charset="UTF-8">
+            <title>Laporan Penerimaan</title>
+            <style>
+                @page { size: A4 landscape; margin: 2cm 1.5cm; }
+                body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #000; }
+                h1 { font-size: 16pt; text-align: center; margin-bottom: 2px; text-transform: uppercase; }
+                h2 { font-size: 12pt; text-align: center; margin-top: 0; font-weight: normal; }
+                .header-info { width: 100%; margin: 10px 0; }
+                .header-info td { padding: 2px 10px; font-size: 10pt; }
+                table.data { border-collapse: collapse; width: 100%; margin-top: 10px; font-size: 9pt; }
+                table.data th { background: #1e3a5f; color: white; padding: 6px 4px; text-align: center; border: 1px solid #333; }
+                table.data td { border: 1px solid #999; padding: 4px; }
+                table.data tr:nth-child(even) { background: #f5f7fa; }
+                .total-row td { font-weight: bold; background: #e8ecf1; }
+                .signature { width: 100%; margin-top: 40px; }
+                .signature td { text-align: center; padding: 0 20px; font-size: 10pt; }
+                .signature .line { margin-top: 50px; border-top: 1px solid #000; width: 180px; display: inline-block; }
+                .footer { text-align: center; margin-top: 20px; font-size: 8pt; color: #999; }
+            </style>
+        </head>
+        <body>
+            <h1>LAPORAN PENERIMAAN BARANG</h1>
+            <h2>SPPG Argosari Sidanegara</h2>
+            <table class="header-info">
+                <tr><td><strong>No. Nota:</strong> ' . ($penerimaan->nomor_nota ?? '-') . '</td>
+                    <td><strong>Tanggal:</strong> ' . \Carbon\Carbon::parse($penerimaan->tanggal_penerimaan)->format('d/m/Y H:i') . ' WIB</td></tr>
+                <tr><td><strong>Status:</strong> ' . ucfirst($penerimaan->status) . '</td>
+                    <td><strong>Supplier:</strong> ' . ($penerimaan->details->first()?->supplier?->nama_supplier ?? '-') . '</td></tr>
+            </table>
+            <table class="data">
+                <thead>
+                    <tr>
+                        <th>No</th>
+                        <th>Nama Bahan</th>
+                        <th>Satuan</th>
+                        <th>Jumlah Datang</th>
+                        <th>Jumlah Baik</th>
+                        <th>Jumlah Rusak</th>
+                        <th>Harga Satuan</th>
+                        <th>Subtotal</th>
+                        <th>Keterangan</th>
+                    </tr>
+                </thead>
+                <tbody>';
+
+        $total = 0;
+        foreach ($penerimaan->details as $i => $d) {
+            $subtotal = $d->harga_satuan * $d->jumlah_datang;
+            $total += $subtotal;
+            $html .= '<tr>
+                <td style="text-align:center;">' . ($i + 1) . '</td>
+                <td>' . $d->bahan->nama_bahan . '</td>
+                <td style="text-align:center;">' . ($d->bahan->satuan->nama_satuan ?? '-') . '</td>
+                <td style="text-align:right;">' . number_format($d->jumlah_datang, 2) . '</td>
+                <td style="text-align:right;">' . number_format($d->jumlah_baik, 2) . '</td>
+                <td style="text-align:right;">' . number_format($d->jumlah_rusak, 2) . '</td>
+                <td style="text-align:right;">Rp ' . number_format($d->harga_satuan, 0, ',', '.') . '</td>
+                <td style="text-align:right;">Rp ' . number_format($subtotal, 0, ',', '.') . '</td>
+                <td>' . ($d->keterangan ?? '-') . '</td>
+            </tr>';
+        }
+
+        $html .= '
+                </tbody>
+                <tfoot>
+                    <tr class="total-row">
+                        <td colspan="7" style="text-align:right;">TOTAL</td>
+                        <td style="text-align:right;">Rp ' . number_format($total, 0, ',', '.') . '</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+
+            <p style="margin-top:8px; font-size:9pt;">
+                <strong>Foto Nota:</strong> ' . count($penerimaan->foto_nota_array ?? []) . ' file |
+                <strong>Penerima:</strong> ' . ($penerimaan->user->nama ?? '-') . ' |
+                <strong>Dicek Oleh:</strong> ' . ($penerimaan->dicek_oleh ?? '-') . '
+            </p>
+
+            <table class="signature">
+                <tr>
+                    <td>Mengetahui,<br>Kepala SPPG</td>
+                    <td>Mengetahui,<br>Logistik</td>
+                    <td>Mengetahui,<br>Akuntansi</td>
+                </tr>
+                <tr>
+                    <td><div class="line"></div></td>
+                    <td><div class="line"></div></td>
+                    <td><div class="line"></div></td>
+                </tr>
+                <tr>
+                    <td style="padding-top:5px;">( ___________________ )</td>
+                    <td style="padding-top:5px;">( ___________________ )</td>
+                    <td style="padding-top:5px;">( ___________________ )</td>
+                </tr>
+            </table>
+
+            <div class="footer">
+                Dicetak: ' . now()->format('d/m/Y H:i') . ' WIB &mdash; SILOGIN - SPPG Argosari Sidanegara
+            </div>
+        </body>
+        </html>';
+
+        $filename = 'Laporan_Penerimaan_' . ($penerimaan->nomor_nota ?? 'nota') . '_' . now()->format('Ymd') . '.doc';
+        return response($html, 200, [
+            'Content-Type' => 'application/msword',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ]);
+    }
+
+    // ======================
+    // LIST DATA (NEXT STEP)
+    // ======================
+    public function index(Request $request)
+    {
+        $query = Penerimaan::with([
             'rencana',
             'details.bahan.satuan',
-            'details.supplier' // Relasi langsung dari detail
-        ])
-            ->latest('penerimaan_id')
-            ->paginate(10);
+            'details.supplier'
+        ]);
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('nomor_nota', 'like', "%{$search}%")
+                  ->orWhere('status', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        $penerimaan = $query->latest('penerimaan_id')->paginate(10);
 
         return view('penerimaan.index', compact('penerimaan'));
     }
@@ -216,7 +378,7 @@ class PenerimaanController extends Controller
 
         $penerimaan->update([
             'status' => 'dicek',
-            'dicek_oleh' => session('user_name') ?? 'Logistik',
+            'dicek_oleh' => session('nama') ?? 'Logistik',
             'tanggal_dicek' => now(),
         ]);
 
@@ -236,13 +398,18 @@ class PenerimaanController extends Controller
 
         DB::beginTransaction();
         try {
-            // Update status
-            $penerimaan->update([
-                'status' => 'selesai',
-            ]);
+            $penerimaan->update(['status' => 'selesai']);
 
-            // Update stok otomatis (akan dibuat nanti di fitur Stok)
-            // Untuk sementara, stok belum diupdate
+            // ✅ Notifikasi ke Pimpinan
+            NotifikasiHelper::kirimKeRole(
+                'pimpinan',
+                '✅ Penerimaan Barang Selesai',
+                'Penerimaan dari rencana ' . $penerimaan->nomor_nota . ' telah SELESAI dan tidak bisa diedit lagi.',
+                'success'
+            );
+
+            // ✅ TAMBAHKAN INI: Cek stok menipis setelah penerimaan
+            NotifikasiHelper::cekStokMenipis();
 
             DB::commit();
             return back()->with('success', '✅ Penerimaan selesai! Stok telah diupdate.');
@@ -270,7 +437,7 @@ class PenerimaanController extends Controller
     // EDIT PENERIMAAN
     // ======================
 
-        // ======================
+    // ======================
     // EDIT PENERIMAAN
     // ======================
 
@@ -304,14 +471,19 @@ class PenerimaanController extends Controller
             'details.*.jumlah_baik' => 'required|numeric|min:0',
             'details.*.jumlah_rusak' => 'required|numeric|min:0',
             'details.*.harga_satuan' => 'required|numeric|min:0',
-            'details.*.keterangan' => 'nullable|string|max:150',
+            'details.*.keterangan' => 'nullable|string|max:100',
+            'details.*.master_bahan_id' => 'required_without:details.*.id|exists:master_bahan,master_bahan_id',
+            'details.*.supplier_id' => 'required_without:details.*.id|exists:supplier,supplier_id',
+            'details.*.foto_baik.*' => 'nullable|image|max:2048|mimes:jpg,jpeg,png',
+            'details.*.foto_rusak.*' => 'nullable|image|max:2048|mimes:jpg,jpeg,png',
+            'details.*.foto_timbangan.*' => 'nullable|image|max:2048|mimes:jpg,jpeg,png',
         ]);
 
         // Validasi Logika: Baik + Rusak = Datang
         foreach ($request->details as $i => $d) {
             $total = ($d['jumlah_baik'] ?? 0) + ($d['jumlah_rusak'] ?? 0);
             if (abs($total - $d['jumlah_datang']) > 0.01) {
-                $validator->errors()->add("details.$i.jumlah_baik", "Baris ".($i+1).": Total baik + rusak harus sama dengan datang");
+                $validator->errors()->add("details.$i.jumlah_baik", "Baris " . ($i + 1) . ": Total baik + rusak harus sama dengan datang");
             }
         }
 
@@ -334,41 +506,67 @@ class PenerimaanController extends Controller
                 }
                 // Simpan max 3 foto terbaru (atau semua, sesuai kebutuhan)
                 // Di sini saya simpan semua history upload
-                $penerimaan->foto_nota = json_encode(array_slice($existingFotos, 0, 5)); 
+                $penerimaan->foto_nota = json_encode(array_slice($existingFotos, 0, 10));
                 $penerimaan->save();
             }
 
             // 3. Update atau Tambah Detail
-            foreach ($request->details as $detailData) {
-                $harga = is_string($detailData['harga_satuan']) 
-                    ? (int) str_replace(['.', ','], '', $detailData['harga_satuan']) 
+            foreach ($request->details as $i => $detailData) {
+                $harga = is_string($detailData['harga_satuan'])
+                    ? (int) str_replace(['.', ','], '', $detailData['harga_satuan'])
                     : (int) $detailData['harga_satuan'];
 
                 // Jika ada ID, berarti UPDATE baris lama
                 if (isset($detailData['id']) && $detailData['id']) {
                     $existingDetail = $penerimaan->details->firstWhere('penerimaan_detail_id', $detailData['id']);
                     if ($existingDetail) {
-                        $existingDetail->update([
+                        $updateData = [
                             'jumlah_datang' => $detailData['jumlah_datang'],
                             'jumlah_baik' => $detailData['jumlah_baik'],
                             'jumlah_rusak' => $detailData['jumlah_rusak'],
                             'harga_satuan' => $harga,
                             'keterangan' => $detailData['keterangan'] ?? null,
-                        ]);
+                        ];
+
+                        // Handle foto upload untuk detail yang diedit
+                        if (isset($request->file('details')[$i]['foto_baik'])) {
+                            $updateData['foto_baik'] = $request->file('details')[$i]['foto_baik']->store('penerimaan/baik', 'public');
+                        }
+                        if (isset($request->file('details')[$i]['foto_rusak'])) {
+                            $updateData['foto_rusak'] = $request->file('details')[$i]['foto_rusak']->store('penerimaan/rusak', 'public');
+                        }
+                        if (isset($request->file('details')[$i]['foto_timbangan'])) {
+                            $updateData['foto_timbangan'] = $request->file('details')[$i]['foto_timbangan']->store('penerimaan/timbangan', 'public');
+                        }
+
+                        $existingDetail->update($updateData);
                     }
-                } 
+                }
                 // Jika tidak ada ID, berarti TAMBAH baris baru
                 else {
-                    PenerimaanDetail::create([
+                    $newDetailData = [
                         'penerimaan_id' => $penerimaan->penerimaan_id,
                         'master_bahan_id' => $detailData['master_bahan_id'],
                         'supplier_id' => $detailData['supplier_id'],
+                        'jumlah_rencana' => $detailData['jumlah_rencana'] ?? 0,
                         'jumlah_datang' => $detailData['jumlah_datang'],
                         'jumlah_baik' => $detailData['jumlah_baik'],
                         'jumlah_rusak' => $detailData['jumlah_rusak'],
                         'harga_satuan' => $harga,
                         'keterangan' => $detailData['keterangan'] ?? null,
-                    ]);
+                    ];
+
+                    if (isset($request->file('details')[$i]['foto_baik'])) {
+                        $newDetailData['foto_baik'] = $request->file('details')[$i]['foto_baik']->store('penerimaan/baik', 'public');
+                    }
+                    if (isset($request->file('details')[$i]['foto_rusak'])) {
+                        $newDetailData['foto_rusak'] = $request->file('details')[$i]['foto_rusak']->store('penerimaan/rusak', 'public');
+                    }
+                    if (isset($request->file('details')[$i]['foto_timbangan'])) {
+                        $newDetailData['foto_timbangan'] = $request->file('details')[$i]['foto_timbangan']->store('penerimaan/timbangan', 'public');
+                    }
+
+                    PenerimaanDetail::create($newDetailData);
                 }
             }
 

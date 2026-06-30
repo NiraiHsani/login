@@ -7,6 +7,25 @@
             <small style="color:#777;">Monitoring barang masuk</small>
         </div>
 
+        <form method="GET" class="filter-bar">
+            <div class="filter-group">
+                <input type="text" name="search" placeholder="Cari nomor nota atau status..."
+                    value="{{ request('search') }}" class="filter-input">
+            </div>
+            <div class="filter-group">
+                <select name="status" class="filter-input">
+                    <option value="">Semua Status</option>
+                    <option value="selesai" {{ request('status') == 'selesai' ? 'selected' : '' }}>Selesai</option>
+                    <option value="approve" {{ request('status') == 'approve' ? 'selected' : '' }}>Approve</option>
+                    <option value="draft" {{ request('status') == 'draft' ? 'selected' : '' }}>Draft</option>
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+                @if(request()->anyFilled(['search', 'status']))
+                    <a href="{{ route('penerimaan.index') }}" class="btn btn-secondary btn-sm">Reset</a>
+                @endif
+            </div>
+        </form>
+
         <div style="overflow-x:auto;">
             <table class="table-modern">
                 <thead>

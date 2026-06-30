@@ -5,9 +5,12 @@ use App\Models\MasterBahan;
 use App\Models\PenerimaanDetail;
 use App\Models\PenggunaanDetail;
 use App\Models\RencanaDetail;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\DB;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class LaporanJejakController extends Controller
 {
@@ -123,7 +126,7 @@ class LaporanJejakController extends Controller
             'retur' => $p->jumlah_rusak, // ✅ RETUR DI PENERIMAAN
             'jumlah' => $p->jumlah_baik,
             'satuan' => $p->bahan?->satuan?->nama_satuan ?? 'pcs',
-            'user' => $p->penerimaan?->dibuat_oleh ?? 'Logistik',
+            'user' => User::find($p->penerimaan?->user_id)?->nama ?? 'Logistik',
             'supplier' => $p->supplier?->nama_supplier ?? '-',
             'keterangan' => "Supplier: " . ($p->supplier?->nama_supplier ?? '-') .
                 " | Nota: " . ($p->penerimaan?->nomor_nota ?? '-') .
@@ -157,7 +160,7 @@ class LaporanJejakController extends Controller
             'retur' => $p->jumlah_retur ?? 0, // ✅ RETUR DI PENGGUNAAN
             'jumlah' => $p->jumlah_digunakan,
             'satuan' => $p->bahan?->satuan?->nama_satuan ?? 'pcs',
-            'user' => $p->penggunaan?->dicatat_oleh ?? 'Dapur',
+            'user' => User::find($p->penggunaan?->user_id)?->nama ?? 'Dapur',
             'supplier' => '-',
             'keterangan' => "Porsi: " . ($p->penggunaan?->jumlah_porsi ?? '-') .
                 " | Dipakai: {$p->jumlah_digunakan}kg | Retur: {$p->jumlah_retur}kg | " .
@@ -257,6 +260,144 @@ class LaporanJejakController extends Controller
     }
 
     /**
+     * Export Excel Laporan Jejak
+     */
+    public function exportExcel(Request $request, $bahanId)
+    {
+        $bahan = MasterBahan::with('satuan')->findOrFail($bahanId);
+        $movements = $this->getMovementTimeline($bahanId, $request->tanggal_dari, $request->tanggal_sampai);
+        $summary = $this->generateSummary($movements, $bahan);
+
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Laporan Jejak');
+
+        // Header
+        $sheet->setCellValue('A1', 'LAPORAN JEJAK BAHAN');
+        $sheet->setCellValue('A2', $bahan->nama_bahan);
+        $sheet->mergeCells('A1:H1');
+        $sheet->mergeCells('A2:H2');
+        $sheet->getStyle('A1:A2')->getFont()->setBold(true)->setSize(14);
+
+        // Summary
+        $row = 4;
+        $sheet->setCellValue('A'.$row, 'RINGKASAN');
+        $sheet->getStyle('A'.$row)->getFont()->setBold(true);
+        $row++;
+        $sheet->setCellValue('A'.$row, 'Rencana:');
+        $sheet->setCellValue('B'.$row, $summary['rencana']);
+        $row++;
+        $sheet->setCellValue('A'.$row, 'Diterima:');
+        $sheet->setCellValue('B'.$row, $summary['diterima']);
+        $row++;
+        $sheet->setCellValue('A'.$row, 'Dipakai:');
+        $sheet->setCellValue('B'.$row, $summary['dipakai']);
+        $row++;
+        $sheet->setCellValue('A'.$row, 'Sisa:');
+        $sheet->setCellValue('B'.$row, $summary['sisa']);
+        $row++;
+        $sheet->setCellValue('A'.$row, 'Status:');
+        $sheet->setCellValue('B'.$row, strip_tags($summary['status']));
+        $row += 2;
+
+        // Table header
+        $headers = ['Tanggal', 'Jenis', 'Kegiatan', 'Datang', 'Dipakai', 'Retur', 'Supplier', 'Keterangan', 'Saldo'];
+        $col = 'A';
+        foreach ($headers as $h) {
+            $sheet->setCellValue($col.$row, $h);
+            $sheet->getStyle($col.$row)->getFont()->setBold(true);
+            $col++;
+        }
+        $row++;
+
+        // Data
+        foreach ($movements as $m) {
+            $sheet->setCellValue('A'.$row, $m['tanggal'] instanceof \Carbon\Carbon ? $m['tanggal']->format('d/m/Y') : $m['tanggal']);
+            $sheet->setCellValue('B'.$row, strip_tags($m['jenis']));
+            $sheet->setCellValue('C'.$row, $m['kegiatan']);
+            $sheet->setCellValue('D'.$row, $m['datang']);
+            $sheet->setCellValue('E'.$row, $m['dipakai']);
+            $sheet->setCellValue('F'.$row, $m['retur']);
+            $sheet->setCellValue('G'.$row, $m['supplier']);
+            $sheet->setCellValue('H'.$row, $m['keterangan']);
+            $sheet->setCellValue('I'.$row, $m['saldo']);
+            $row++;
+        }
+
+        // Auto width
+        foreach (range('A', 'I') as $c) {
+            $sheet->getColumnDimension($c)->setAutoSize(true);
+        }
+
+        $writer = new Xlsx($spreadsheet);
+        $filename = 'Laporan_Jejak_' . $bahan->nama_bahan . '_' . now()->format('Ymd') . '.xlsx';
+
+        $tempFile = tempnam(sys_get_temp_dir(), 'xlsx');
+        $writer->save($tempFile);
+
+        return response()->download($tempFile, $filename)->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Export Word Laporan Jejak (HTML-as-DOC)
+     */
+    public function exportWord(Request $request, $bahanId)
+    {
+        $bahan = MasterBahan::with('satuan')->findOrFail($bahanId);
+        $movements = $this->getMovementTimeline($bahanId, $request->tanggal_dari, $request->tanggal_sampai);
+        $summary = $this->generateSummary($movements, $bahan);
+
+        $html = '
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="UTF-8"><title>Laporan Jejak Bahan</title>
+        <style>
+            body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; }
+            h1 { font-size: 16pt; text-align: center; margin-bottom: 4px; }
+            h2 { font-size: 13pt; text-align: center; color: #555; margin-top: 0; }
+            table { border-collapse: collapse; width: 100%; font-size: 10pt; }
+            th { background: #2c3e50; color: white; padding: 6px 4px; text-align: left; }
+            td { border: 1px solid #ccc; padding: 4px; }
+            .summary { margin: 10px 0; }
+            .summary td { border: none; padding: 2px 10px; }
+            .footer { text-align: center; margin-top: 20px; font-size: 9pt; color: #999; }
+    </style>
+</head><body>
+    <h1>LAPORAN JEJAK BAHAN</h1>
+    <h2>' . $bahan->nama_bahan . '</h2>
+    <table class="summary">
+        <tr><td><strong>Rencana:</strong> ' . $summary['rencana'] . '</td><td><strong>Diterima:</strong> ' . $summary['diterima'] . '</td></tr>
+        <tr><td><strong>Dipakai:</strong> ' . $summary['dipakai'] . '</td><td><strong>Sisa:</strong> ' . $summary['sisa'] . '</td></tr>
+        <tr><td><strong>Status:</strong> ' . strip_tags($summary['status']) . '</td><td></td></tr>
+    </table>
+    <table>
+        <tr><th>Tanggal</th><th>Jenis</th><th>Kegiatan</th><th>Datang</th><th>Dipakai</th><th>Retur</th><th>Supplier</th><th>Saldo</th></tr>';
+
+        foreach ($movements as $m) {
+            $tgl = $m['tanggal'] instanceof \Carbon\Carbon ? $m['tanggal']->format('d/m/Y') : $m['tanggal'];
+            $html .= '<tr>
+                <td>' . $tgl . '</td>
+                <td>' . strip_tags($m['jenis']) . '</td>
+                <td>' . $m['kegiatan'] . '</td>
+                <td>' . $m['datang'] . '</td>
+                <td>' . $m['dipakai'] . '</td>
+                <td>' . $m['retur'] . '</td>
+                <td>' . $m['supplier'] . '</td>
+                <td>' . $m['saldo'] . '</td>
+            </tr>';
+        }
+
+        $html .= '</table>
+    <div class="footer">Dicetak: ' . now()->format('d/m/Y H:i') . ' | SILOGIN - SPPG Argosari Sidanegara</div>
+</body></html>';
+
+        $filename = 'Laporan_Jejak_' . $bahan->nama_bahan . '_' . now()->format('Ymd') . '.doc';
+        return response($html, 200, [
+            'Content-Type' => 'application/msword',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        ]);
+    }
+
+    /**
      * Deteksi anomali
      */
     private function detectAnomalies($movements, $bahan)
@@ -304,7 +445,7 @@ public function exportFormPenerimaan(Request $request)
             'nota_ada' => !empty($p->penerimaan->nomor_nota) ? '✓' : '',
             'nota_tidak' => empty($p->penerimaan->nomor_nota) ? '✓' : '',
             'supplier' => $p->supplier->nama_supplier ?? '-',
-            'penerima' => $p->penerimaan->dibuat_oleh ?? 'Logistik',
+            'penerima' => User::find($p->penerimaan->user_id)?->nama ?? 'Logistik',
             'keterangan' => "Nota: {$p->penerimaan->nomor_nota} | Datang: {$p->jumlah_datang} | Rusak: {$p->jumlah_rusak}",
         ]);
     

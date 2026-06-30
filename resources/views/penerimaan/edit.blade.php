@@ -30,8 +30,8 @@
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label class="fw-bold fs-6 mb-2">📅 Tanggal Penerimaan</label>
-                            <input type="date" name="tanggal_penerimaan" class="form-control form-control-lg rounded-3"
-                                value="{{ old('tanggal_penerimaan', \Carbon\Carbon::parse($penerimaan->tanggal_penerimaan)->format('Y-m-d')) }}"
+                            <input type="datetime-local" name="tanggal_penerimaan" class="form-control form-control-lg rounded-3"
+                                value="{{ old('tanggal_penerimaan', \Carbon\Carbon::parse($penerimaan->tanggal_penerimaan)->format('Y-m-d\TH:i')) }}"
                                 required>
                         </div>
                         <div class="col-md-4">
@@ -88,8 +88,11 @@
                                     <th width="10%">Rusak</th>
                                     <th width="15%">Harga/Satuan</th>
                                     <th width="10%">Subtotal</th>
-                                    <th width="15%">Keterangan</th>
-                                    <th width="5%"></th> <!-- Tempat tombol hapus -->
+                                    <th width="8%">Foto Baik</th>
+                                    <th width="8%">Foto Rusak</th>
+                                    <th width="8%">Foto Timbangan</th>
+                                    <th width="10%">Keterangan</th>
+                                    <th width="5%">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody id="tabel-body">
@@ -151,7 +154,40 @@
                                             Rp {{ number_format($d->harga_satuan * $d->jumlah_datang, 0, ',', '.') }}
                                         </td>
 
-                                        <!-- Di tbody, tambah input per baris -->
+                                        <!-- FOTO BAIK -->
+                                        <td>
+                                            @if($d->foto_baik)
+                                                <img src="{{ asset('storage/' . $d->foto_baik) }}"
+                                                    style="width:40px; height:40px; object-fit:cover; border-radius:4px; display:block; margin-bottom:4px;"
+                                                    onclick="window.open(this.src, '_blank')">
+                                            @endif
+                                            <input type="file" name="details[{{ $i }}][foto_baik]"
+                                                class="form-control form-control-sm" accept="image/*">
+                                        </td>
+
+                                        <!-- FOTO RUSAK -->
+                                        <td>
+                                            @if($d->foto_rusak)
+                                                <img src="{{ asset('storage/' . $d->foto_rusak) }}"
+                                                    style="width:40px; height:40px; object-fit:cover; border-radius:4px; display:block; margin-bottom:4px;"
+                                                    onclick="window.open(this.src, '_blank')">
+                                            @endif
+                                            <input type="file" name="details[{{ $i }}][foto_rusak]"
+                                                class="form-control form-control-sm" accept="image/*">
+                                        </td>
+
+                                        <!-- FOTO TIMBANGAN -->
+                                        <td>
+                                            @if($d->foto_timbangan)
+                                                <img src="{{ asset('storage/' . $d->foto_timbangan) }}"
+                                                    style="width:40px; height:40px; object-fit:cover; border-radius:4px; display:block; margin-bottom:4px;"
+                                                    onclick="window.open(this.src, '_blank')">
+                                            @endif
+                                            <input type="file" name="details[{{ $i }}][foto_timbangan]"
+                                                class="form-control form-control-sm" accept="image/*">
+                                        </td>
+
+                                        <!-- KETERANGAN -->
                                         <td>
                                             <textarea name="details[{{ $i }}][keterangan]" class="form-control form-control-sm"
                                                 rows="2"
@@ -170,7 +206,7 @@
                                         Rp
                                         {{ number_format($penerimaan->details->sum(fn($d) => $d->harga_satuan * $d->jumlah_datang), 0, ',', '.') }}
                                     </td>
-                                    <td></td>
+                                    <td colspan="5"></td>
                                 </tr>
                             </tfoot>
                         </table>
@@ -305,6 +341,18 @@
                                 <td><input type="number" step="0.01" name="details[${newIndex}][jumlah_rusak]" class="form-control input-rusak" data-role="rusak" value="0"></td>
                                 <td><input type="text" name="details[${newIndex}][harga_satuan]" class="form-control harga-input" required></td>
                                 <td class="fw-bold subtotal-cell text-success">Rp 0</td>
+                                <td>
+                                    <input type="file" name="details[${newIndex}][foto_baik]"
+                                        class="form-control form-control-sm" accept="image/*">
+                                </td>
+                                <td>
+                                    <input type="file" name="details[${newIndex}][foto_rusak]"
+                                        class="form-control form-control-sm" accept="image/*">
+                                </td>
+                                <td>
+                                    <input type="file" name="details[${newIndex}][foto_timbangan]"
+                                        class="form-control form-control-sm" accept="image/*">
+                                </td>
                                 <td>
                                     <textarea name="details[${newIndex}][keterangan]" 
                                             class="form-control form-control-sm" 
