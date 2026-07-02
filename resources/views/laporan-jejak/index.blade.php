@@ -2,10 +2,40 @@
 
 @section('content')
     <div class="container-fluid py-4">
-        <h3 class="fw-bold mb-4">📊 Laporan Jejak Bahan</h3>
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+            <h3 class="fw-bold mb-0">📊 Laporan Jejak Bahan</h3>
+        </div>
+
+        {{-- Filter Search --}}
+        <div class="card shadow-sm rounded-4 border-0 mb-4">
+            <div class="card-body p-4">
+                <form method="GET" action="{{ route('laporan-jejak.index') }}">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">🔍 Cari Bahan</label>
+                            <input type="text" name="search" class="form-control rounded-3"
+                                placeholder="Cari nama, kategori, jenis, atau lokasi simpan..."
+                                value="{{ $search ?? '' }}">
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-primary rounded-3 w-100">🔍 Cari</button>
+                        </div>
+                        <div class="col-md-3">
+                            <a href="{{ route('laporan-jejak.index') }}" class="btn btn-secondary rounded-3 w-100">🔄 Reset</a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
 
         <div class="card shadow-sm rounded-4 border-0">
             <div class="card-body p-4">
+                @if($search)
+                    <div class="alert alert-info rounded-3 mb-3">
+                        Menampilkan hasil untuk: <strong>"{{ $search }}"</strong>
+                    </div>
+                @endif
+
                 <div class="table-responsive">
                     <table class="table table-modern table-hover">
                         <thead>
@@ -13,6 +43,8 @@
                                 <th>No</th>
                                 <th>Bahan</th>
                                 <th>Kategori</th>
+                                <th>Jenis</th>
+                                <th>Lokasi Simpan</th>
                                 <th>Satuan</th>
                                 <th class="text-end">Stok Akhir</th>
                                 <th>Status</th>
@@ -22,11 +54,21 @@
                         <tbody>
                             @forelse($bahan as $b)
                                 <tr>
-                                    <td>{{ $loop->iteration }}</td>
+                                    <td>{{ $bahan->firstItem() + $loop->index }}</td>
                                     <td class="fw-bold">{{ $b['nama'] }}</td>
                                     <td>
                                         <span class="badge bg-light text-dark border">
-                                            {{ ucfirst(str_replace('_', ' ', $b['kategori'] ?? 'makanan')) }}
+                                            {{ $b['kategori'] == 'sekali_pakai' ? 'Sekali Pakai' : 'Berulang' }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-dark border">
+                                            {{ ucfirst($b['jenis']) }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-light text-dark border">
+                                            {{ ucfirst($b['lokasi_simpan']) }}
                                         </span>
                                     </td>
                                     <td>{{ $b['satuan'] }}</td>
@@ -34,8 +76,8 @@
                                         {{ number_format($b['stok'], 2) }}
                                     </td>
                                     <td>
-                                        @if($b['stok'] < 0)
-                                            <span class="badge bg-danger">🔴 Minus</span>
+                                        @if($b['stok'] <= 0)
+                                            <span class="badge bg-danger">🔴 Habis</span>
                                         @elseif($b['stok'] < 10)
                                             <span class="badge bg-warning text-dark">🟡 Rendah</span>
                                         @else
@@ -51,13 +93,47 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="text-center py-4 text-muted">
-                                        Belum ada data bahan aktif
+                                    <td colspan="9" class="text-center py-4 text-muted">
+                                        @if($search)
+                                            Tidak ada bahan yang cocok dengan pencarian "{{ $search }}"
+                                        @else
+                                            Belum ada data bahan aktif
+                                        @endif
                                     </td>
                                 </tr>
                             @endforelse
                         </tbody>
                     </table>
+                </div>
+
+                {{-- Pagination --}}
+                @if($bahan->hasPages())
+                    <nav class="pagination mt-3">
+                        @if($bahan->onFirstPage())
+                            <span class="disabled">← Prev</span>
+                        @else
+                            <a href="{{ $bahan->appends(['search' => $search])->previousPageUrl() }}">← Prev</a>
+                        @endif
+
+                        @foreach($bahan->getUrlRange(1, $bahan->lastPage()) as $page => $url)
+                            @if($page == $bahan->currentPage())
+                                <span class="active">{{ $page }}</span>
+                            @else
+                                <a href="{{ $url . ($search ? '&search=' . urlencode($search) : '') }}">{{ $page }}</a>
+                            @endif
+                        @endforeach
+
+                        @if($bahan->hasMorePages())
+                            <a href="{{ $bahan->appends(['search' => $search])->nextPageUrl() }}">Next →</a>
+                        @else
+                            <span class="disabled">Next →</span>
+                        @endif
+                    </nav>
+                @endif
+
+                <div class="text-muted small mt-2">
+                    Menampilkan {{ $bahan->firstItem() ?? 0 }} - {{ $bahan->lastItem() ?? 0 }}
+                    dari {{ $bahan->total() }} bahan
                 </div>
             </div>
         </div>

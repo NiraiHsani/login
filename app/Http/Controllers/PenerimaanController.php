@@ -19,8 +19,17 @@ class PenerimaanController extends Controller
     // FORM CREATE
     // ======================
 
+    private function isLogistik()
+    {
+        if (session('role') !== 'logistik') {
+            abort(403, 'Akses ditolak. Hanya admin Logistik yang dapat mengelola penerimaan.');
+        }
+    }
+
     public function create($rencana_id = null)
     {
+        $this->isLogistik();
+
         if (!$rencana_id) {
             return redirect()->route('penerimaan.index')
                 ->with('error', '❌ Rencana tidak ditemukan.');
@@ -61,6 +70,8 @@ class PenerimaanController extends Controller
     }
     public function store(Request $request)
     {
+        $this->isLogistik();
+
         $rencana = Rencana::findOrFail($request->rencana_id);
 
         if ($rencana->status !== 'disetujui') {
@@ -370,6 +381,8 @@ class PenerimaanController extends Controller
     // ======================
     public function markAsChecked($id)
     {
+        $this->isLogistik();
+
         $penerimaan = Penerimaan::findOrFail($id);
 
         if ($penerimaan->status !== 'menunggu') {
@@ -390,6 +403,8 @@ class PenerimaanController extends Controller
      */
     public function markAsCompleted($id)
     {
+        $this->isLogistik();
+
         $penerimaan = Penerimaan::findOrFail($id);
 
         if ($penerimaan->status !== 'dicek') {
@@ -437,12 +452,10 @@ class PenerimaanController extends Controller
     // EDIT PENERIMAAN
     // ======================
 
-    // ======================
-    // EDIT PENERIMAAN
-    // ======================
-
     public function edit($id)
     {
+        $this->isLogistik();
+
         $penerimaan = Penerimaan::with(['details.bahan', 'details.supplier', 'rencana'])
             ->findOrFail($id);
 
@@ -459,6 +472,8 @@ class PenerimaanController extends Controller
 
     public function update(Request $request, $id)
     {
+        $this->isLogistik();
+
         $penerimaan = Penerimaan::with('details')->findOrFail($id);
 
         $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [

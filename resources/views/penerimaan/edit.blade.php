@@ -195,7 +195,7 @@
                                         </td>
 
                                         <!-- HAPUS (KOSONG UNTUK ROW EXISTING) -->
-                                        <td></td>
+                                        <td>Dari Create</td>
                                     </tr>
                                 @endforeach
                             </tbody>

@@ -60,7 +60,6 @@
                         
                         <small class="text-muted d-block mt-1" style="font-size: 0.8rem;">
                             ✅ Format: JPG, JPEG, PNG • Max 2MB per file • Maksimal 10 file
-                            ✅ Langsung upload 10 sekaligus, bukan 1 per 1 di upload nota
                             ✅ Semua upload foto baik/rusak/timbangan maks 2 MB
                         </small>
                     </div>
@@ -688,6 +687,11 @@ document.querySelector('form').addEventListener('submit', function (e) {
         // Update preview list
         function updateFotoNotaPreview() {
             let list = document.getElementById('fotoNotaList');
+            
+            // ✅ Sinkronkan input file dengan selectedFiles
+            const dt = new DataTransfer();
+            selectedFiles.forEach(file => dt.items.add(file));
+            document.getElementById('fotoNotaInput').files = dt.files;
             
             if (selectedFiles.length === 0) {
                 list.innerHTML = '<small class="text-muted">Belum ada foto dipilih</small>';

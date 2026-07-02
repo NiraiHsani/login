@@ -113,6 +113,7 @@
                                     👁 Detail
                                 </a>
 
+                                @if(session('role') === 'logistik')
                                 {{-- Tombol Cek (hanya jika status menunggu) --}}
                                 @if($p->status == 'menunggu')
                                     <form action="{{ route('penerimaan.cek', $p->penerimaan_id) }}" method="POST" class="d-inline">
@@ -134,6 +135,7 @@
                                             ✓ Selesai
                                         </button>
                                     </form>
+                                @endif
                                 @endif
                             </td>
                         </tr>

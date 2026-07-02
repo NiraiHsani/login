@@ -51,13 +51,13 @@
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h5 class="mb-0">📦 Detail Bahan</h5>
                     
-                    {{-- ✅ TOMBOL EDIT: Hanya muncul jika status belum selesai --}}
-                    @if($penggunaan->status !== 'selesai')
+                    {{-- ✅ TOMBOL EDIT: Hanya untuk Logistik & jika status belum selesai --}}
+                    @if(session('role') === 'logistik' && $penggunaan->status !== 'selesai')
                         <a href="{{ route('penggunaan.edit', $penggunaan->penggunaan_id) }}" 
                            class="btn btn-warning btn-sm rounded-3">
                             ✏️ Edit Penggunaan
                         </a>
-                    @else
+                    @elseif($penggunaan->status === 'selesai')
                         <span class="badge bg-secondary fs-6">🔒 Sudah Selesai</span>
                     @endif
                 </div>
@@ -144,6 +144,7 @@
                     </div>
 
                     @if(isset($availableNextStages) && count($availableNextStages) > 0)
+                        @if(session('role') === 'logistik')
                         <div class="alert alert-info rounded-3 mb-3">
                             <small>
                                 <strong>💡 Pilihan:</strong> Lanjut ke tahap berikutnya atau tandai sebagai selesai.
@@ -175,6 +176,7 @@
                                 Gunakan jika tidak perlu lanjut ke tahap berikutnya
                             </small>
                         </div>
+                        @endif
                     @else
                         <div class="alert alert-success rounded-3">
                             ✅ <strong>Proses Selesai!</strong> Bahan ini sudah melalui semua tahap untuk tanggal

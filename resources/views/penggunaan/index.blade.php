@@ -4,9 +4,11 @@
     <div class="container-fluid py-4">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
             <h3 class="fw-bold">📋 Riwayat Penggunaan Bahan</h3>
+            @if(session('role') === 'logistik')
             <a href="{{ route('penggunaan.create') }}" class="btn btn-success rounded-3">
                 ➕ Input Penggunaan Baru
             </a>
+            @endif
         </div>
 
         <div class="card shadow-sm rounded-4 border-0">
@@ -101,7 +103,7 @@
                                         <a href="{{ route('penggunaan.show', $p->penggunaan_id) }}" class="btn btn-sm btn-info">
                                             👁 Detail
                                         </a>
-                                        @if($p->status !== 'selesai')
+                                        @if(session('role') === 'logistik' && $p->status !== 'selesai')
                                             <a href="{{ route('penggunaan.edit', $p->penggunaan_id) }}"
                                                 class="btn btn-sm btn-warning">
                                                 ✏️ Edit

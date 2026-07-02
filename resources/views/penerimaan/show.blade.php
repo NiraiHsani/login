@@ -81,9 +81,8 @@
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                 <div style="font-weight:600;">📦 Detail Barang ({{ $penerimaan->details->count() }} item)</div>
 
-                {{-- Tombol Edit (Hanya jika boleh) --}}
-
-                @if(in_array($penerimaan->status, ['menunggu', 'dicek']))
+                {{-- Tombol Edit (Hanya untuk Logistik & jika status memungkinkan) --}}
+                @if(session('role') === 'logistik' && in_array($penerimaan->status, ['menunggu', 'dicek']))
                     <a href="{{ route('penerimaan.edit', $penerimaan->penerimaan_id) }}"
                         class="btn btn-outline-primary btn-sm rounded-3">
                         ✏️ Edit
@@ -182,7 +181,7 @@
     <div style="display:flex; gap:10px; margin-top:20px;">
         <a href="{{ route('penerimaan.index') }}" class="btn btn-secondary">← Kembali</a>
 
-        @if($penerimaan->status == 'selesai')
+        @if(session('role') === 'logistik' && $penerimaan->status == 'selesai')
             <a href="{{ route('penggunaan.create', $penerimaan->penerimaan_id) }}"
                 class="btn btn-outline-primary">
                 🍳 Buat Penggunaan dari Penerimaan Ini

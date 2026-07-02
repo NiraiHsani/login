@@ -96,7 +96,7 @@
             align-items: center;
             gap: 10px;
             padding: 10px 20px;
-            color: rgba(255,255,255,0.8);
+            color: #fff;
             text-decoration: none;
             transition: all 0.25s ease;
             border-left: 3px solid transparent;
@@ -212,7 +212,7 @@
             display: block;
             margin-top: 10px;
             padding: 8px;
-            background: rgba(255,255,255,0.15);
+            background: #0a3d6b;
             color: #fff;
             text-align: center;
             border-radius: 6px;
@@ -223,7 +223,7 @@
         }
 
         .btn-logout:hover {
-            background: rgba(255,255,255,0.25);
+            background: #072a4a;
             color: #fff;
         }
 
@@ -977,7 +977,10 @@
         <div class="sidebar">
             <!-- Branding -->
             <div class="sidebar-brand">
-                <h2>SILOGIN</h2>
+                <h2 style="display: flex; align-items: center; gap: 10px;">
+                    <img src="{{ asset('images/logo.png') }}" alt="Logo" style="height: 50px; width: auto;">
+                    SILOGIN
+                </h2>
                 <small>Sistem Logistik MBG</small>
             </div>
 
@@ -985,6 +988,11 @@
             @php
                 $role = session('role');
             @endphp
+
+            {{-- ======================== --}}
+            {{-- ROLE: PIMPINAN --}}
+            {{-- ======================== --}}
+            @if($role === 'pimpinan')
             <div class="menu-section">
                 <div class="menu-title">Menu Utama</div>
                 <ul class="sidebar-menu">
@@ -994,14 +1002,62 @@
                             <span>Dashboard</span>
                         </a>
                     </li>
+                    <li>
+                        <a href="{{ route('rencana.approval-index') }}"
+                            class="{{ request()->routeIs('rencana.approval*') ? 'active' : '' }}">
+                            <span class="menu-icon">&#9776;</span>
+                            <span>Approval Rencana</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('penerimaan.index') }}"
+                            class="{{ request()->routeIs('penerimaan.*') ? 'active' : '' }}">
+                            <span class="menu-icon">&#9632;</span>
+                            <span>Penerimaan</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('penggunaan.index') }}"
+                            class="{{ request()->routeIs('penggunaan.index') ? 'active' : '' }}">
+                            <span class="menu-icon">&#9632;</span>
+                            <span>Penggunaan</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('laporan-jejak.index') }}"
+                            class="{{ request()->routeIs('laporan-jejak.*') ? 'active' : '' }}">
+                            <span class="menu-icon">&#9632;</span>
+                            <span>Laporan Jejak</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('users.index') }}"
+                            class="{{ request()->routeIs('users.*') ? 'active' : '' }}">
+                            <span class="menu-icon">&#9632;</span>
+                            <span>Kelola User</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
 
-                    @if(in_array($role, ['pimpinan', 'logistik']))
-                    <!-- Dropdown: Perencanaan -->
+            {{-- ======================== --}}
+            {{-- ROLE: AKUNTANSI --}}
+            {{-- ======================== --}}
+            @elseif($role === 'akuntansi')
+            <div class="menu-section">
+                <div class="menu-title">Perencanaan</div>
+                <ul class="sidebar-menu">
+                    <li>
+                        <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                            <span class="menu-icon">&#9632;</span>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
                     <li>
                         <a href="#" class="dropdown-toggle {{ request()->routeIs('rencana.*') ? 'active' : '' }}"
                             onclick="toggleDropdown(this)">
                             <span class="menu-icon">&#9776;</span>
-                            <span>Perencanaan</span>
+                            <span>Rencana</span>
                         </a>
                         <div class="dropdown-menu-custom {{ request()->routeIs('rencana.*') ? 'show' : '' }}">
                             <a href="{{ route('rencana.index') }}"
@@ -1014,12 +1070,66 @@
                             </a>
                         </div>
                     </li>
-                    @endif
-
-                    <!-- Dropdown: Logistik -->
                     <li>
-                        <a href="#"
-                            class="dropdown-toggle {{ request()->routeIs('penerimaan.*', 'penggunaan.*') ? 'active' : '' }}"
+                        <a href="{{ route('penerimaan.index') }}"
+                            class="{{ request()->routeIs('penerimaan.*') ? 'active' : '' }}">
+                            <span class="menu-icon">&#9632;</span>
+                            <span>Penerimaan</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('penggunaan.index') }}"
+                            class="{{ request()->routeIs('penggunaan.index') ? 'active' : '' }}">
+                            <span class="menu-icon">&#9632;</span>
+                            <span>Penggunaan</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('master-bahan.index') }}"
+                            class="{{ request()->routeIs('master-bahan.*') ? 'active' : '' }}">
+                            <span class="menu-icon">&#9632;</span>
+                            <span>Master Bahan</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('supplier.index') }}"
+                            class="{{ request()->routeIs('supplier.*') ? 'active' : '' }}">
+                            <span class="menu-icon">&#9632;</span>
+                            <span>Supplier</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('laporan-jejak.index') }}"
+                            class="{{ request()->routeIs('laporan-jejak.*') ? 'active' : '' }}">
+                            <span class="menu-icon">&#9632;</span>
+                            <span>Laporan Jejak</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            {{-- ======================== --}}
+            {{-- ROLE: LOGISTIK --}}
+            {{-- ======================== --}}
+            @elseif($role === 'logistik')
+            <div class="menu-section">
+                <div class="menu-title">Menu Utama</div>
+                <ul class="sidebar-menu">
+                    <li>
+                        <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                            <span class="menu-icon">&#9632;</span>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('penerimaan.pilih-rencana') }}"
+                            class="{{ request()->routeIs('penerimaan.pilih-rencana') ? 'active' : '' }}">
+                            <span class="menu-icon">&#9632;</span>
+                            <span>Pilih Rencana</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" class="dropdown-toggle {{ request()->routeIs('penerimaan.*', 'penggunaan.*') ? 'active' : '' }}"
                             onclick="toggleDropdown(this)">
                             <span class="menu-icon">&#9776;</span>
                             <span>Logistik</span>
@@ -1033,60 +1143,17 @@
                                 class="{{ request()->routeIs('penggunaan.index') ? 'active' : '' }}">
                                 Penggunaan
                             </a>
-                            @if(in_array($role, ['pimpinan', 'logistik']))
                             <a href="{{ route('penggunaan.create') }}"
                                 class="{{ request()->routeIs('penggunaan.create') ? 'active' : '' }}">
                                 Input Penggunaan
                             </a>
-                            @endif
                         </div>
                     </li>
-
-                    <li>
-                        <a href="{{ route('master-bahan.index') }}"
-                            class="{{ request()->routeIs('master-bahan.*') ? 'active' : '' }}">
-                            <span class="menu-icon">&#9632;</span>
-                            <span>Master Bahan</span>
-                        </a>
-                    </li>
-
-                    <li>
-                        <a href="{{ route('supplier.index') }}"
-                            class="{{ request()->routeIs('supplier.*') ? 'active' : '' }}">
-                            <span class="menu-icon">&#9632;</span>
-                            <span>Supplier</span>
-                        </a>
-                    </li>
-
-                    @if($role === 'pimpinan')
-                    <li>
-                        <a href="{{ route('users.index') }}"
-                            class="{{ request()->routeIs('users.*') ? 'active' : '' }}">
-                            <span class="menu-icon">&#9632;</span>
-                            <span>Kelola User</span>
-                        </a>
-                    </li>
-                    @endif
-                </ul>
-            </div>
-
-            @if(in_array($role, ['pimpinan', 'akuntansi']))
-            <!-- Laporan -->
-            <div class="menu-section">
-                <div class="menu-title">Laporan</div>
-                <ul class="sidebar-menu">
                     <li>
                         <a href="{{ route('laporan-jejak.index') }}"
                             class="{{ request()->routeIs('laporan-jejak.*') ? 'active' : '' }}">
                             <span class="menu-icon">&#9632;</span>
                             <span>Laporan Jejak</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{{ route('laporan-jejak.form-penerimaan') }}"
-                            class="{{ request()->routeIs('laporan-jejak.form-penerimaan') ? 'active' : '' }}">
-                            <span class="menu-icon">&#9632;</span>
-                            <span>Form Penerimaan</span>
                         </a>
                     </li>
                 </ul>

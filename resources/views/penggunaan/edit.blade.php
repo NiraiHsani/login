@@ -394,6 +394,52 @@
                         hasError = true;
                         firstErrorField = jumlahInput;
                     }
+
+                    // Validasi retur
+                    let returInput = row.querySelector('[name*="jumlah_retur"]');
+                    let retur = parseFloat(returInput?.value) || 0;
+                    let jumlah = parseFloat(jumlahInput?.value) || 0;
+
+                    if (retur > 0) {
+                        // Reset styling retur
+                        returInput.classList.remove('is-invalid');
+                        returInput.style.borderColor = '';
+
+                        if (jumlah === 0) {
+                            returInput.classList.add('is-invalid');
+                            returInput.style.borderColor = '#dc3545';
+                            returInput.setCustomValidity('Retur tidak boleh diisi jika jumlah digunakan 0');
+                            returInput.reportValidity();
+                            if (!hasError) {
+                                hasError = true;
+                                firstErrorField = returInput;
+                            }
+                        } else {
+                            if (retur > jumlah) {
+                                returInput.classList.add('is-invalid');
+                                returInput.style.borderColor = '#dc3545';
+                                returInput.setCustomValidity('Retur (' + retur + ') tidak boleh melebihi jumlah digunakan (' + jumlah + ')');
+                                returInput.reportValidity();
+                                if (!hasError) {
+                                    hasError = true;
+                                    firstErrorField = returInput;
+                                }
+                            } else {
+                                let stokText = row.querySelector('.stok-tersedia')?.textContent || '0';
+                                let stok = parseFloat(stokText.split(' ')[0]) || 0;
+                                if (retur > stok && stok > 0) {
+                                    returInput.classList.add('is-invalid');
+                                    returInput.style.borderColor = '#dc3545';
+                                    returInput.setCustomValidity('Retur (' + retur + ') melebihi stok tersedia (' + stok + ')');
+                                    returInput.reportValidity();
+                                    if (!hasError) {
+                                        hasError = true;
+                                        firstErrorField = returInput;
+                                    }
+                                }
+                            }
+                        }
+                    }
                 });
                 
                 if (hasError) {

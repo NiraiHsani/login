@@ -11,6 +11,13 @@ use Illuminate\Support\Facades\DB;
 
 class PenggunaanController extends Controller
 {
+    private function isLogistik()
+    {
+        if (session('role') !== 'logistik') {
+            abort(403, 'Akses ditolak. Hanya admin Logistik yang dapat mengelola penggunaan.');
+        }
+    }
+
     public function index(Request $request)
     {
         $query = Penggunaan::with(['details.bahan', 'details.bahan.satuan']);
@@ -45,6 +52,8 @@ class PenggunaanController extends Controller
 
     public function create($from_id = null, $to_type = null)
     {
+        $this->isLogistik();
+
         $bahan = MasterBahan::where('is_active', 1)
             ->with('satuan')
             ->get();
@@ -144,6 +153,8 @@ class PenggunaanController extends Controller
 
     public function store(Request $request)
     {
+        $this->isLogistik();
+
         $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
             'tanggal_penggunaan' => 'required|date',
             'jenis_penggunaan' => 'required|in:racik,kitchen,pemorsian,operasional',
@@ -171,6 +182,25 @@ class PenggunaanController extends Controller
                                 "Bahan '{$parentDetail->bahan->nama_bahan}': Jumlah digunakan tidak boleh melebihi netto tahap sebelumnya ({$nettoSebelumnya})"
                             );
                         }
+                        // ✅ VALIDASI RETUR inherited
+                        $retur = $detail['jumlah_retur'] ?? 0;
+                        $jumlahDigunakan = $detail['jumlah_digunakan'] ?? 0;
+                        if ($retur > 0 && $jumlahDigunakan <= 0) {
+                            $validator->errors()->add(
+                                "detail.$index.jumlah_retur",
+                                "Baris " . ($index + 1) . ": Bahan '{$parentDetail->bahan->nama_bahan}' - Retur tidak boleh diisi jika jumlah digunakan 0"
+                            );
+                        } elseif ($retur > $jumlahDigunakan) {
+                            $validator->errors()->add(
+                                "detail.$index.jumlah_retur",
+                                "Baris " . ($index + 1) . ": Bahan '{$parentDetail->bahan->nama_bahan}' - Retur ({$retur}) tidak boleh melebihi jumlah digunakan ({$jumlahDigunakan})"
+                            );
+                        } elseif ($retur > $nettoSebelumnya) {
+                            $validator->errors()->add(
+                                "detail.$index.jumlah_retur",
+                                "Baris " . ($index + 1) . ": Bahan '{$parentDetail->bahan->nama_bahan}' - Retur ({$retur}) melebihi netto tahap sebelumnya ({$nettoSebelumnya})"
+                            );
+                        }
                     }
                     continue;
                 }
@@ -188,6 +218,26 @@ class PenggunaanController extends Controller
                     $validator->errors()->add(
                         "detail.$index.jumlah_digunakan",
                         "Bahan '{$bahan->nama_bahan}': Jumlah digunakan ({$jumlahDigunakan}) melebihi stok ({$stokTersedia})"
+                    );
+                }
+
+                // ✅ VALIDASI RETUR
+                $retur = $detail['jumlah_retur'] ?? 0;
+                $jumlahDigunakan = $detail['jumlah_digunakan'] ?? 0;
+                if ($retur > 0 && $jumlahDigunakan <= 0) {
+                    $validator->errors()->add(
+                        "detail.$index.jumlah_retur",
+                        "Baris " . ($index + 1) . ": Bahan '{$bahan->nama_bahan}' - Retur tidak boleh diisi jika jumlah digunakan 0"
+                    );
+                } elseif ($retur > $jumlahDigunakan) {
+                    $validator->errors()->add(
+                        "detail.$index.jumlah_retur",
+                        "Baris " . ($index + 1) . ": Bahan '{$bahan->nama_bahan}' - Retur ({$retur}) tidak boleh melebihi jumlah digunakan ({$jumlahDigunakan})"
+                    );
+                } elseif ($retur > $stokTersedia) {
+                    $validator->errors()->add(
+                        "detail.$index.jumlah_retur",
+                        "Baris " . ($index + 1) . ": Bahan '{$bahan->nama_bahan}' - Retur ({$retur}) melebihi stok tersedia ({$stokTersedia})"
                     );
                 }
             }
@@ -233,6 +283,8 @@ class PenggunaanController extends Controller
 
     public function markComplete($id)
     {
+        $this->isLogistik();
+
         $penggunaan = Penggunaan::findOrFail($id);
 
         $penggunaan->update([
@@ -310,6 +362,8 @@ class PenggunaanController extends Controller
 
     public function edit($id)
     {
+        $this->isLogistik();
+
         $penggunaan = Penggunaan::with(['details.bahan.satuan'])
             ->findOrFail($id);
 
@@ -395,6 +449,8 @@ class PenggunaanController extends Controller
 
     public function update(Request $request, $id)
     {
+        $this->isLogistik();
+
         $penggunaan = Penggunaan::findOrFail($id);
 
         if ($penggunaan->status === 'selesai') {
@@ -428,17 +484,57 @@ class PenggunaanController extends Controller
                                 "Baris " . ($index + 1) . ": Bahan '{$parentDetail->bahan->nama_bahan}' - Jumlah tidak boleh melebihi netto tahap sebelumnya ({$nettoSebelumnya})"
                             );
                         }
+                        // ✅ VALIDASI RETUR inherited
+                        $retur = $detail['jumlah_retur'] ?? 0;
+                        $jumlahDigunakan = $detail['jumlah_digunakan'] ?? 0;
+                        if ($retur > 0 && $jumlahDigunakan <= 0) {
+                            $validator->errors()->add(
+                                "detail.$index.jumlah_retur",
+                                "Baris " . ($index + 1) . ": Bahan '{$parentDetail->bahan->nama_bahan}' - Retur tidak boleh diisi jika jumlah digunakan 0"
+                            );
+                        } elseif ($retur > $jumlahDigunakan) {
+                            $validator->errors()->add(
+                                "detail.$index.jumlah_retur",
+                                "Baris " . ($index + 1) . ": Bahan '{$parentDetail->bahan->nama_bahan}' - Retur ({$retur}) tidak boleh melebihi jumlah digunakan ({$jumlahDigunakan})"
+                            );
+                        } elseif ($retur > $nettoSebelumnya) {
+                            $validator->errors()->add(
+                                "detail.$index.jumlah_retur",
+                                "Baris " . ($index + 1) . ": Bahan '{$parentDetail->bahan->nama_bahan}' - Retur ({$retur}) melebihi netto tahap sebelumnya ({$nettoSebelumnya})"
+                            );
+                        }
                     }
                     continue; // ✅ SKIP validasi stok master
                 }
 
                 // ✅ VALIDASI STOK MASTER HANYA UNTUK BAHAN BARU (is_inherited=0)
                 $bahan = MasterBahan::find($detail['master_bahan_id']);
-                if ($bahan && $detail['jumlah_digunakan'] > ($bahan->stok_tersedia ?? 0)) {
-                    $validator->errors()->add(
-                        "detail.$index.jumlah_digunakan",
-                        "Baris " . ($index + 1) . ": Bahan '{$bahan->nama_bahan}' - Jumlah digunakan ({$detail['jumlah_digunakan']}) melebihi stok ({$bahan->stok_tersedia})"
-                    );
+                if ($bahan) {
+                    if ($detail['jumlah_digunakan'] > ($bahan->stok_tersedia ?? 0)) {
+                        $validator->errors()->add(
+                            "detail.$index.jumlah_digunakan",
+                            "Baris " . ($index + 1) . ": Bahan '{$bahan->nama_bahan}' - Jumlah digunakan ({$detail['jumlah_digunakan']}) melebihi stok ({$bahan->stok_tersedia})"
+                        );
+                    }
+                    // ✅ VALIDASI RETUR: retur tidak boleh > stok
+                    $retur = $detail['jumlah_retur'] ?? 0;
+                    $jumlahDigunakan = $detail['jumlah_digunakan'] ?? 0;
+                    if ($retur > 0 && $jumlahDigunakan <= 0) {
+                        $validator->errors()->add(
+                            "detail.$index.jumlah_retur",
+                            "Baris " . ($index + 1) . ": Bahan '{$bahan->nama_bahan}' - Retur tidak boleh diisi jika jumlah digunakan 0"
+                        );
+                    } elseif ($retur > $jumlahDigunakan) {
+                        $validator->errors()->add(
+                            "detail.$index.jumlah_retur",
+                            "Baris " . ($index + 1) . ": Bahan '{$bahan->nama_bahan}' - Retur ({$retur}) tidak boleh melebihi jumlah digunakan ({$jumlahDigunakan})"
+                        );
+                    } elseif ($retur > ($bahan->stok_tersedia ?? 0)) {
+                        $validator->errors()->add(
+                            "detail.$index.jumlah_retur",
+                            "Baris " . ($index + 1) . ": Bahan '{$bahan->nama_bahan}' - Retur ({$retur}) melebihi stok tersedia ({$bahan->stok_tersedia})"
+                        );
+                    }
                 }
             }
         }
@@ -486,6 +582,8 @@ class PenggunaanController extends Controller
 
     public function destroy($id)
     {
+        $this->isLogistik();
+
         $penggunaan = Penggunaan::findOrFail($id);
 
         if ($penggunaan->status === 'selesai') {

@@ -15,23 +15,39 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 class LaporanJejakController extends Controller
 {
     /**
-     * Halaman utama - List semua bahan
+     * Halaman utama - List semua bahan dengan search & pagination
      */
-    public function index()
+    public function index(Request $request)
     {
-        $bahan = MasterBahan::where('is_active', 1)
-            ->with('satuan')
-            ->get()
-            ->map(function ($b) {
+        $search = $request->input('search');
+
+        $query = MasterBahan::where('is_active', 1)
+            ->with('satuan');
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('nama_bahan', 'like', "%{$search}%")
+                  ->orWhere('kategori', 'like', "%{$search}%")
+                  ->orWhere('jenis', 'like', "%{$search}%")
+                  ->orWhere('lokasi_simpan', 'like', "%{$search}%");
+            });
+        }
+
+        $bahan = $query->orderBy('nama_bahan')
+            ->paginate(15)
+            ->through(function ($b) {
                 return [
                     'id' => $b->master_bahan_id,
                     'nama' => $b->nama_bahan,
+                    'kategori' => $b->kategori,
+                    'jenis' => $b->jenis,
+                    'lokasi_simpan' => $b->lokasi_simpan,
                     'satuan' => $b->satuan->nama_satuan ?? 'pcs',
                     'stok' => $b->stok_tersedia,
                 ];
             });
 
-        return view('laporan-jejak.index', compact('bahan'));
+        return view('laporan-jejak.index', compact('bahan', 'search'));
     }
 
     /**
