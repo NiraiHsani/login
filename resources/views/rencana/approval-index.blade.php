@@ -4,9 +4,8 @@
 
 @section('content')
     <div class="card">
-        <div class="title">✅ Daftar Rencana Menunggu Persetujuan</div>
-        <a href="{{ route('rencana.index') }}" class="btn"> ← Kembali ke Data Akuntan</a>
-        <br><br>
+        <div class="card-header">✅ Daftar Rencana Menunggu Persetujuan</div>
+        <div class="card-body">
 
         @if(session('success'))
         <div class="alert alert-success">{{ session('success') }}</div> @endif
@@ -102,5 +101,6 @@
                 @endif
             </div>
         @endif
+        </div>
     </div>
 @endsection

@@ -25,8 +25,7 @@ class PenggunaanController extends Controller
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('keterangan', 'like', "%{$search}%")
-                  ->orWhere('jenis_penggunaan', 'like', "%{$search}%")
+                $q->where('jenis_penggunaan', 'like', "%{$search}%")
                   ->orWhereHas('details.bahan', function ($q2) use ($search) {
                       $q2->where('nama_bahan', 'like', "%{$search}%");
                   });

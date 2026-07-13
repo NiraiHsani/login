@@ -12,6 +12,12 @@ class Satuan extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'nama_satuan'
+        'nama_satuan',
+        'is_active',
     ];
+
+    public function scopeAktif($query)
+    {
+        return $query->where('is_active', 1);
+    }
 }

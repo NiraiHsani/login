@@ -86,13 +86,13 @@
                                     <td>
                                         @php
                                             $badge = match ($p->jenis_penggunaan) {
-                                                'racik' => ['bg' => 'warning', 'icon' => '🥕', 'label' => 'Racik'],
-                                                'kitchen' => ['bg' => 'info', 'icon' => '🍳', 'label' => 'Kitchen'],
-                                                'pemorsian' => ['bg' => 'success', 'icon' => '🍱', 'label' => 'Pemorsian'],
-                                                'operasional' => ['bg' => 'secondary', 'icon' => '🧹', 'label' => 'Operasional'],
+                                                'racik' => ['bg' => 'warning', 'icon' => '🥕', 'label' => 'Racik', 'text' => 'text-dark'],
+                                                'kitchen' => ['bg' => 'info', 'icon' => '🍳', 'label' => 'Kitchen', 'text' => 'text-dark'],
+                                                'pemorsian' => ['bg' => 'success', 'icon' => '🍱', 'label' => 'Pemorsian', 'text' => ''],
+                                                'operasional' => ['bg' => 'secondary', 'icon' => '🧹', 'label' => 'Operasional', 'text' => ''],
                                             };
                                         @endphp
-                                        <span class="badge bg-{{ $badge['bg'] }}">
+                                        <span class="badge bg-{{ $badge['bg'] }} {{ $badge['text'] }}">
                                             {{ $badge['icon'] }} {{ $badge['label'] }}
                                         </span>
                                     </td>
@@ -131,29 +131,27 @@
                     </table>
                 </div>
 
-                <!-- Pagination -->
-                @if($penggunaan->hasPages())
-                    <nav class="pagination mt-3">
+                @if($penggunaan->lastPage() > 1)
+                    <div class="mt-3 d-flex justify-content-center gap-2">
                         @if($penggunaan->onFirstPage())
-                            <span class="disabled">← Prev</span>
+                            <span class="btn btn-sm btn-secondary" disabled>← Prev</span>
                         @else
-                            <a href="{{ $penggunaan->previousPageUrl() }}">← Prev</a>
+                            <a href="{{ $penggunaan->previousPageUrl() }}" class="btn btn-sm btn-primary">← Prev</a>
                         @endif
 
-                        @foreach($penggunaan->getUrlRange(1, $penggunaan->lastPage()) as $page => $url)
-                            @if($page == $penggunaan->currentPage())
-                                <span class="active">{{ $page }}</span>
-                            @else
-                                <a href="{{ $url }}">{{ $page }}</a>
-                            @endif
-                        @endforeach
+                        @for($i = 1; $i <= $penggunaan->lastPage(); $i++)
+                            <a href="{{ $penggunaan->url($i) }}"
+                                class="btn btn-sm {{ $penggunaan->currentPage() == $i ? 'btn-success' : 'btn-outline-primary' }}">
+                                {{ $i }}
+                            </a>
+                        @endfor
 
                         @if($penggunaan->hasMorePages())
-                            <a href="{{ $penggunaan->nextPageUrl() }}">Next →</a>
+                            <a href="{{ $penggunaan->nextPageUrl() }}" class="btn btn-sm btn-primary">Next →</a>
                         @else
-                            <span class="disabled">Next →</span>
+                            <span class="btn btn-sm btn-secondary" disabled>Next →</span>
                         @endif
-                    </nav>
+                    </div>
                 @endif
             </div>
         </div>

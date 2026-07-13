@@ -9,6 +9,13 @@ use App\Http\Controllers\MasterBahanController;
 use App\Http\Controllers\LaporanJejakController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\SatuanController;
+use App\Models\Rencana;
+use App\Models\Penerimaan;
+use App\Models\Penggunaan;
+use App\Models\MasterBahan;
+use App\Models\PenerimaanDetail;
+use Illuminate\Support\Facades\DB;
 
 // =======================
 // AUTH ROUTES (Public)
@@ -18,7 +25,7 @@ Route::get('/', function () {
 });
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
-Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->name('logout');
 
 // =======================
 // PROTECTED ROUTES (Butuh Login)
@@ -27,7 +34,83 @@ Route::middleware(['auth'])->group(function () {
 
     // Dashboard
     Route::get('/dashboard', function () {
-        return view('dashboard');
+        $role = session('role');
+
+        // Shared data
+        $stokMenipis = DB::table('master_bahan')
+            ->join('view_stok_lengkap', 'master_bahan.master_bahan_id', '=', 'view_stok_lengkap.master_bahan_id')
+            ->join('satuan', 'master_bahan.satuan_id', '=', 'satuan.satuan_id')
+            ->leftJoin(DB::raw('(SELECT master_bahan_id, SUM(jumlah_baik) as total_masuk FROM penerimaan_detail GROUP BY master_bahan_id) as pm'), 'pm.master_bahan_id', '=', 'master_bahan.master_bahan_id')
+            ->where('master_bahan.kategori', 'berulang')
+            ->where('master_bahan.is_active', 1)
+            ->where('view_stok_lengkap.stok_akhir', '>', 0)
+            ->where('view_stok_lengkap.stok_akhir', '<', DB::raw('COALESCE(pm.total_masuk, 0) * 0.10'))
+            ->select('master_bahan.nama_bahan', 'view_stok_lengkap.stok_akhir', 'satuan.nama_satuan', DB::raw('COALESCE(pm.total_masuk, 0) as total_masuk'))
+            ->limit(5)->get();
+
+        $penggunaanPerHari = Penggunaan::select(DB::raw('DATE(created_at) as tanggal'), DB::raw('COUNT(*) as total'))
+            ->where('created_at', '>=', now()->subDays(7))
+            ->groupBy(DB::raw('DATE(created_at)'))
+            ->orderBy('tanggal')
+            ->get();
+
+        $chartLabels = collect(range(6, 0))->map(fn($i) => now()->subDays($i)->format('D'))->toArray();
+        $chartData = collect(range(6, 0))->map(function($i) use ($penggunaanPerHari) {
+            $day = $penggunaanPerHari->firstWhere('tanggal', now()->subDays($i)->format('Y-m-d'));
+            return $day ? (int)$day->total : 0;
+        })->toArray();
+
+        if ($role === 'pimpinan') {
+            $rencanaMenunggu = Rencana::where('status', 'menunggu')->count();
+            $penggunaanHariIni = Penggunaan::whereDate('created_at', today())->count();
+            $rencanaReview = Rencana::where('status', 'menunggu')->with('user')->orderBy('created_at', 'desc')->limit(5)->get();
+            
+            return view('dashboard', compact(
+                'role', 'stokMenipis', 'chartLabels', 'chartData',
+                'rencanaMenunggu', 'penggunaanHariIni', 'rencanaReview'
+            ));
+        }
+
+        if ($role === 'logistik') {
+            $rencanaDireview = Rencana::where('status', 'disetujui')->whereDate('approved_at', today())->count();
+            $penerimaanHariIni = Penerimaan::whereDate('created_at', today())->count();
+            $penggunaanHariIni = Penggunaan::whereDate('created_at', today())->count();
+            $penggunaanAktif = Penggunaan::where('status', 'proses')->count();
+            $penggunaanSelesai = Penggunaan::where('status', 'selesai')->whereDate('completed_at', today())->with('user')->limit(5)->get();
+            $rencanaSiap = Rencana::where('status', 'disetujui')->orderBy('approved_at', 'desc')->limit(5)->get();
+            
+            $penggunaanPerJenis = Penggunaan::select('jenis_penggunaan', DB::raw('COUNT(*) as total'))
+                ->groupBy('jenis_penggunaan')->get();
+            $jenisLabels = $penggunaanPerJenis->pluck('jenis_penggunaan')->map(fn($v) => ucfirst($v))->toArray();
+            $jenisData = $penggunaanPerJenis->pluck('total')->toArray();
+
+            return view('dashboard', compact(
+                'role', 'stokMenipis', 'chartLabels', 'chartData',
+                'rencanaDireview', 'penerimaanHariIni', 'penggunaanHariIni', 'penggunaanAktif',
+                'penggunaanSelesai', 'rencanaSiap', 'jenisLabels', 'jenisData'
+            ));
+        }
+
+        if ($role === 'akuntansi') {
+            $rencanaDireview = Rencana::where('status', 'disetujui')->count();
+            $penggunaanSelesai = Penggunaan::where('status', 'selesai')->count();
+            $totalPengeluaran = PenerimaanDetail::whereHas('penerimaan', fn($q) => $q->where('status', 'selesai'))
+                ->select(DB::raw('COALESCE(SUM(jumlah_baik * harga_satuan), 0) as total'))->first()->total;
+            $rencanaPerStatus = Rencana::select('status', DB::raw('COUNT(*) as total'))
+                ->groupBy('status')->get();
+            $statusLabels = $rencanaPerStatus->pluck('status')->map(fn($v) => ucfirst($v))->toArray();
+            $statusData = $rencanaPerStatus->pluck('total')->toArray();
+            $rencanaTerbaru = Rencana::with('user')->orderBy('created_at', 'desc')->limit(5)->get();
+            $penggunaanTerbaru = Penggunaan::where('status', 'selesai')->with('user')->orderBy('completed_at', 'desc')->limit(5)->get();
+
+            return view('dashboard', compact(
+                'role', 'stokMenipis', 'chartLabels', 'chartData',
+                'rencanaDireview', 'penggunaanSelesai', 'totalPengeluaran',
+                'statusLabels', 'statusData', 'rencanaTerbaru', 'penggunaanTerbaru'
+            ));
+        }
+
+        return view('dashboard', compact('role'));
     })->name('dashboard');
 
     // =======================
@@ -41,6 +124,14 @@ Route::middleware(['auth'])->group(function () {
     // SUPPLIER
     // =======================
     Route::resource('supplier', SupplierController::class);
+
+    // =======================
+    // SATUAN (via modal popup)
+    // =======================
+    Route::get('/satuan', [SatuanController::class, 'index'])->name('satuan.index');
+    Route::post('/satuan', [SatuanController::class, 'store'])->name('satuan.store');
+    Route::post('/satuan/{satuan}/update', [SatuanController::class, 'update'])->name('satuan.update');
+    Route::delete('/satuan/{satuan}', [SatuanController::class, 'destroy'])->name('satuan.destroy');
 
     // =======================
     // RENCANA

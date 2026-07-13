@@ -71,7 +71,7 @@
                         <tbody>
                             @forelse($bahan as $index => $item)
                                 <tr>
-                                    <td class="ps-4">{{ $index + 1 }}</td>
+                                    <td class="ps-4">{{ $loop->iteration }}</td>
                                     <td class="fw-bold">{{ $item->nama_bahan }}</td>
                                     <!-- Tambah kolom status di tabel -->
                                     <td>
@@ -100,17 +100,7 @@
                                     </td>
                                     <td class="text-center fw-bold">{{ $item->stok_min_persen }}%</td>
                                     <td class="text-center align-middle">
-                                        <div class="d-flex align-items-center justify-content-center gap-3">
-                                            <!-- Toggle Besar -->
-                                            <div class="form-check form-switch mb-0">
-                                                <input class="form-check-input toggle-status" type="checkbox" 
-                                                    role="switch" 
-                                                    data-id="{{ $item->master_bahan_id }}"
-                                                    {{ $item->is_active ? 'checked' : '' }}
-                                                    style="width: 3em; height: 1.5em; cursor: pointer;">
-                                            </div>
-                                            
-                                            <!-- Tombol Aksi -->
+                                        <div class="d-flex align-items-center justify-content-center gap-2">
                                             <a href="{{ route('master-bahan.edit', $item->master_bahan_id) }}" 
                                             class="btn btn-sm btn-outline-warning rounded-circle" title="Edit">✏️</a>
                                             <button class="btn btn-sm btn-outline-danger rounded-circle" title="Hapus"
@@ -147,86 +137,3 @@
     </script>
 @endsection
 
-@section('scripts')
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    const searchInput = document.querySelector('input[name="search"]');
-    const tableRows = document.querySelectorAll('#tabel-bahan tbody tr');
-    
-    // Live search dengan debounce (tunggu 300ms setelah ketik)
-    let timeout;
-    searchInput.addEventListener('input', function(e) {
-        clearTimeout(timeout);
-        timeout = setTimeout(() => {
-            const keyword = e.target.value.toLowerCase();
-            tableRows.forEach(row => {
-                const text = row.textContent.toLowerCase();
-                row.style.display = text.includes(keyword) ? '' : 'none';
-            });
-        }, 300);
-    });
-    
-    // Reset filter saat input dikosongkan
-    searchInput.addEventListener('search', function() {
-        if (!this.value) {
-            tableRows.forEach(row => row.style.display = '');
-        }
-    });
-
-    // Toggle status dengan AJAX
-    document.querySelectorAll('.toggle-status').forEach(toggle => {
-        toggle.addEventListener('change', function() {
-            const id = this.dataset.id;
-            const isActive = this.checked ? 1 : 0;
-            const originalState = !this.checked; // untuk rollback jika gagal
-            
-            // Optimistic update: ubah UI dulu
-            this.closest('tr').style.opacity = '0.6';
-            
-            fetch(`/master-bahan/${id}/toggle-status`, {
-                method: 'PATCH',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-                },
-                body: JSON.stringify({ is_active: isActive })
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    // Update badge status jika ada
-                    const badge = this.closest('tr').querySelector('.badge');
-                    if (badge) {
-                        badge.className = `badge rounded-pill px-3 ${isActive ? 'bg-success' : 'bg-secondary'}`;
-                        badge.textContent = isActive ? '✅ Aktif' : '⏸️ Non-Aktif';
-                    }
-                    showToast('✅ Status berhasil diperbarui', 'success');
-                } else {
-                    // Rollback jika gagal
-                    this.checked = originalState;
-                    showToast('❌ Gagal mengubah status', 'error');
-                }
-            })
-            .catch(err => {
-                console.error(err);
-                this.checked = originalState;
-                showToast('⚠️ Error koneksi', 'error');
-            })
-            .finally(() => {
-                this.closest('tr').style.opacity = '1';
-            });
-        });
-    });
-
-    // Helper: Toast notification sederhana
-    function showToast(message, type = 'info') {
-        const toast = document.createElement('div');
-        toast.className = `position-fixed bottom-0 end-0 m-3 p-3 rounded-3 shadow-sm bg-${type === 'success' ? 'success' : type === 'error' ? 'danger' : 'info'} text-white`;
-        toast.style.zIndex = '9999';
-        toast.textContent = message;
-        document.body.appendChild(toast);
-        setTimeout(() => toast.remove(), 3000);
-    }
-});
-</script>
-@endsection

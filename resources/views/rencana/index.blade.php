@@ -71,7 +71,7 @@
                         <tbody>
                             @forelse($data as $r)
                                 <tr>
-                                    <td class="ps-4">{{ $loop->iteration }}</td>
+                                    <td class="ps-4">{{ $data->firstItem() + $loop->index }}</td>
 
                                     {{-- No. Nota dengan Badge --}}
                                     <td>
@@ -146,13 +146,6 @@
                                                     style="width: 40px; height: 40px;">✏️</a>
                                             @endif
 
-                                            {{-- 📦 Penerimaan (hanya disetujui) --}}
-                                            @if($r->status == 'disetujui')
-                                                <a href="{{ route('penerimaan.create', $r->rencana_id) }}"
-                                                    class="btn btn-sm btn-primary rounded-circle" title="Buat Penerimaan"
-                                                    style="width: 40px; height: 40px;">📦</a>
-                                            @endif
-
                                             {{-- 🗑️ Hapus (hanya draft) --}}
                                             @if($r->status == 'draft')
                                                 <form action="{{ route('rencana.destroy', $r->rencana_id) }}" method="POST" class="d-inline">
@@ -195,9 +188,28 @@
                     </table>
         </div>
 
-        <div class="mt-3">
-            {{ $data->links() }}
-        </div>
+        @if($data->lastPage() > 1)
+            <div class="mt-3 d-flex justify-content-center gap-2">
+                @if($data->onFirstPage())
+                    <span class="btn btn-sm btn-secondary" disabled>← Prev</span>
+                @else
+                    <a href="{{ $data->previousPageUrl() }}" class="btn btn-sm btn-primary">← Prev</a>
+                @endif
+
+                @for($i = 1; $i <= $data->lastPage(); $i++)
+                    <a href="{{ $data->url($i) }}"
+                        class="btn btn-sm {{ $data->currentPage() == $i ? 'btn-success' : 'btn-outline-primary' }}">
+                        {{ $i }}
+                    </a>
+                @endfor
+
+                @if($data->hasMorePages())
+                    <a href="{{ $data->nextPageUrl() }}" class="btn btn-sm btn-primary">Next →</a>
+                @else
+                    <span class="btn btn-sm btn-secondary" disabled>Next →</span>
+                @endif
+            </div>
+        @endif
     </div>
         </div>
     </div>
@@ -217,13 +229,14 @@
 
     <script>
         function showDetail(id) {
-            let data = @json($data);
+            let data = @json($data->items());
             let rencana = data.find(r => r.rencana_id == id);
 
             let html = `
                             <table class="table table-bordered">
                                 <thead>
                                     <tr>
+                                        <th>No</th>
                                         <th>Bahan</th>
                                         <th>Supplier</th>
                                         <th>Qty</th>
@@ -235,9 +248,10 @@
                                 <tbody>
                         `;
 
-            rencana.details.forEach(d => {
+            rencana.details.forEach((d, idx) => {
                 html += `
                                 <tr>
+                                    <td class="text-center fw-bold">${idx + 1}</td>
                                     <td>${d.bahan?.nama_bahan ?? '-'}</td>
                                     <td>${d.supplier?.nama_supplier ?? '-'}</td>
                                     <td>${d.jumlah_rencana}</td>

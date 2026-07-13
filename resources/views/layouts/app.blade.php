@@ -1,1715 +1,2152 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html>
 
 <head>
-    <!-- Prevent caching -->
+    <meta charset="utf-8">
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>BISSMILLAH</title>
+    <title>@yield('page-title', 'SILOGIN') — Sistem Logistik MBG</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <!-- ✅ Override Bootstrap Container -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        /* Hilangkan padding/margin Bootstrap dari container */
-        .container {
-            width: 100% !important;
-            max-width: 100% !important;
-            padding: 0 !important;
-            margin: 0 !important;
+        :root {
+            --blue-700: #0369a1;
+            --blue-600: #0284c7;
+            --blue-500: #0ea5e9;
+            --blue-400: #38bdf8;
+            --blue-300: #7dd3fc;
+            --blue-200: #bae6fd;
+            --blue-100: #e0f2fe;
+            --blue-50: #f0f9ff;
+            --pink-600: #c2185b;
+            --pink-500: #d63384;
+            --pink-400: #e83e8c;
+            --pink-300: #f06292;
+            --pink-200: #f8bbd0;
+            --pink-50: #fce4ec;
+            --bg: #f5f7fa;
+            --bg-card: #ffffff;
+            --text: #1e293b;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --sidebar-width: 260px;
+            --topbar-height: 60px;
+            --bottom-nav-height: 60px;
         }
-    </style>
 
-    <style>
-        /* ========================================
-   SIDEBAR - Tosca/Blue Professional
-   ======================================== */
-
-        .sidebar {
-            width: 260px;
-            background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
-            color: white;
-            height: 100vh;
-            position: fixed;
-            left: 0;
-            top: 0;
-            bottom: 0;
+        * {
+            margin: 0;
             padding: 0;
-            z-index: 1000;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            font-size: .9rem;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        h6 {
+            font-weight: 700;
+            line-height: 1.3;
+            color: var(--text)
+        }
+
+        h1 {
+            font-size: 1.5rem
+        }
+
+        h2 {
+            font-size: 1.25rem
+        }
+
+        h3 {
+            font-size: 1.15rem
+        }
+
+        h4 {
+            font-size: 1.05rem
+        }
+
+        h5 {
+            font-size: .95rem
+        }
+
+        h6 {
+            font-size: .85rem
+        }
+
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 1rem
+        }
+
+        /* ===== TOPBAR ===== */
+        .topbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: var(--topbar-height);
+            background: #fff;
+            z-index: 1040;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 1.25rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .06)
+        }
+
+        .topbar-brand {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+            color: var(--blue-600);
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 1.05rem
+        }
+
+        .topbar-brand:hover {
+            color: var(--blue-400)
+        }
+
+        .topbar-brand img {
+            height: 40px;
+            width: auto
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: .5rem
+        }
+
+        .topbar-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            transition: all .2s
+        }
+
+        .topbar-btn:hover {
+            background: var(--blue-50);
+            color: var(--blue-600)
+        }
+
+        .topbar-user {
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            color: var(--text);
+            padding: .3rem .65rem;
+            border-radius: 10px;
+            background: var(--bg);
+            cursor: pointer;
+            transition: all .2s;
+            position: relative;
+            border: 1px solid var(--border)
+        }
+
+        .topbar-user:hover {
+            background: var(--blue-50);
+            border-color: var(--blue-200)
+        }
+
+        .topbar-user .avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: var(--pink-500);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: .75rem;
+            color: #fff;
+            flex-shrink: 0
+        }
+
+        .topbar-user .user-name {
+            font-size: .8rem;
+            font-weight: 500;
+            line-height: 1.2
+        }
+
+        .topbar-user .user-role {
+            font-size: .62rem;
+            color: var(--text-secondary);
+            line-height: 1.2
+        }
+
+        .notif-badge {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: var(--pink-500);
+            color: #fff;
+            font-size: .55rem;
+            font-weight: 700;
+            min-width: 17px;
+            height: 17px;
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 4px;
+            border: 2px solid #fff
+        }
+
+        .topbar-hamburger {
+            display: none;
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-size: 1.4rem;
+            padding: .25rem;
+            cursor: pointer
+        }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar {
+            position: fixed;
+            top: var(--topbar-height);
+            left: 0;
+            bottom: 0;
+            width: var(--sidebar-width);
+            background: linear-gradient(180deg, var(--blue-600) 0%, var(--blue-700) 100%);
+            z-index: 1030;
             overflow-y: auto;
             overflow-x: hidden;
-            box-shadow: 4px 0 15px rgba(0, 0, 0, 0.1);
-        }
-
-        .sidebar::-webkit-scrollbar { width: 5px; }
-        .sidebar::-webkit-scrollbar-track { background: rgba(255,255,255,0.1); }
-        .sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); border-radius: 3px; }
-
-        .sidebar-brand {
-            padding: 22px 20px;
-            background: rgba(0, 0, 0, 0.15);
-            border-bottom: 1px solid rgba(255,255,255,0.15);
-        }
-
-        .sidebar-brand h2 {
-            margin: 0;
-            font-size: 20px;
-            font-weight: 700;
-            color: #fff;
-            letter-spacing: 2px;
-        }
-
-        .sidebar-brand small {
-            color: rgba(255,255,255,0.7);
-            font-size: 11px;
-            display: block;
-            margin-top: 3px;
-        }
-
-        .menu-section {
-            padding: 10px 0;
-        }
-
-        .menu-title {
-            padding: 8px 20px;
-            font-size: 10px;
-            font-weight: 600;
-            color: rgba(255,255,255,0.5);
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
+            transition: transform .3s;
+            padding-top: .5rem;
+            display: flex;
+            flex-direction: column
         }
 
         .sidebar-menu {
             list-style: none;
             padding: 0;
             margin: 0;
+            flex: 1
         }
 
-        .sidebar-menu li {
-            margin: 1px 0;
+        .sidebar-menu .nav-header {
+            padding: .75rem 1.25rem .35rem;
+            font-size: .62rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            color: rgba(255, 255, 255, .45)
         }
 
-        .sidebar-menu a {
+        .sidebar-menu .nav-item {
+            margin: 1px .6rem
+        }
+
+        .sidebar-menu .nav-link {
             display: flex;
             align-items: center;
-            gap: 10px;
-            padding: 10px 20px;
-            color: #fff;
+            gap: .7rem;
+            padding: .55rem .7rem;
+            color: rgba(255, 255, 255, .75);
             text-decoration: none;
-            transition: all 0.25s ease;
-            border-left: 3px solid transparent;
-            font-size: 13px;
+            border-radius: 10px;
+            font-size: .83rem;
+            font-weight: 500;
+            transition: all .2s;
+            position: relative
         }
 
-        .sidebar-menu a:hover,
-        .sidebar-menu a.active {
-            background: rgba(255, 255, 255, 0.12);
+        .sidebar-menu .nav-link:hover {
+            background: rgba(255, 255, 255, .15);
+            color: #fff
+        }
+
+        .sidebar-menu .nav-link.active {
+            background: rgba(255, 255, 255, .2);
             color: #fff;
-            border-left-color: #fff;
+            font-weight: 600
         }
 
-        .sidebar-menu .menu-icon {
+        .sidebar-menu .nav-link.active::before {
+            content: '';
+            position: absolute;
+            left: -.6rem;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 3px;
+            height: 18px;
+            background: #fff;
+            border-radius: 0 3px 3px 0
+        }
+
+        .sidebar-menu .nav-link .nav-icon {
             width: 20px;
             text-align: center;
-            font-size: 14px;
-            opacity: 0.8;
+            font-size: 1rem;
+            flex-shrink: 0
         }
 
-        .sidebar-menu a i {
-            width: 24px;
-            margin-right: 12px;
-            font-size: 18px;
-            text-align: center;
+        .sidebar-menu .nav-link .nav-text {
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
         }
 
-
-        /* Badge Notification */
-        .badge-menu {
-            margin-left: auto;
-            background: rgba(255,255,255,0.2);
-            color: #fff;
-            padding: 1px 8px;
-            border-radius: 12px;
-            font-size: 11px;
-            font-weight: 600;
+        .sidebar-menu .nav-link .nav-arrow {
+            font-size: .6rem;
+            transition: transform .2s;
+            color: rgba(255, 255, 255, .4)
         }
 
-        /* Dropdown Menu */
-        .dropdown-menu-custom {
+        .sidebar-menu .nav-link .nav-arrow.open {
+            transform: rotate(90deg)
+        }
+
+        .sidebar-submenu {
+            list-style: none;
+            padding: 0;
+            margin: 0 0 0 2.2rem;
             max-height: 0;
             overflow: hidden;
-            transition: max-height 0.3s ease;
-            background: rgba(0, 0, 0, 0.2);
+            transition: max-height .3s
         }
 
-        .dropdown-menu-custom.show {
-            max-height: 500px;
+        .sidebar-submenu.open {
+            max-height: 500px
         }
 
-        .dropdown-menu-custom a {
-            padding-left: 55px;
-            font-size: 13px;
+        .sidebar-submenu .nav-link {
+            padding: .35rem .7rem;
+            font-size: .8rem
         }
 
-        .dropdown-toggle::after {
-            margin-left: auto;
-            transition: transform 0.3s ease;
+        /* ===== SIDEBAR LOGOUT ===== */
+        .sidebar-footer {
+            padding: .6rem .6rem .8rem;
+            border-top: 1px solid rgba(255, 255, 255, .12);
+            margin-top: auto
         }
 
-        .dropdown-toggle.active::after {
-            transform: rotate(180deg);
+        .sidebar-footer .nav-link {
+            color: rgba(255, 255, 255, .6);
+            border-radius: 10px;
+            font-size: .8rem
         }
 
-        /* User Profile Bottom */
-        .sidebar-user {
-            position: absolute;
+        .sidebar-footer .nav-link:hover {
+            background: rgba(255, 255, 255, .1);
+            color: #fff
+        }
+
+        /* ===== MAIN ===== */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            margin-top: var(--topbar-height);
+            padding: 1.75rem 2rem;
+            min-height: calc(100vh - var(--topbar-height));
+            transition: margin-left .3s
+        }
+
+        /* ===== BOTTOM NAV ===== */
+        .bottom-nav {
+            display: none;
+            position: fixed;
             bottom: 0;
             left: 0;
             right: 0;
-            padding: 15px 20px;
-            background: rgba(0, 0, 0, 0.2);
-            border-top: 1px solid rgba(255,255,255,0.1);
+            height: var(--bottom-nav-height);
+            background: linear-gradient(180deg, var(--blue-600), var(--blue-700));
+            z-index: 1040;
+            padding: 0 .25rem;
+            box-shadow: 0 -2px 8px rgba(2, 132, 199, .2);
+            justify-content: space-around;
+            align-items: center
         }
 
-        .user-info {
+        .bottom-nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            padding: .35rem .5rem;
+            color: rgba(255, 255, 255, .6);
+            text-decoration: none;
+            font-size: .52rem;
+            font-weight: 500;
+            border-radius: 10px;
+            transition: all .2s;
+            min-width: 56px;
+            position: relative
+        }
+
+        .bottom-nav-item .nav-icon {
+            font-size: 1.15rem;
+            line-height: 1
+        }
+
+        .bottom-nav-item.active {
+            color: var(--pink-300)
+        }
+
+        .bottom-nav-item.active::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 20px;
+            height: 3px;
+            background: var(--pink-500);
+            border-radius: 0 0 3px 3px
+        }
+
+        .bottom-nav-item .notif-badge {
+            top: 0;
+            right: 6px;
+            min-width: 15px;
+            height: 15px;
+            font-size: .45rem;
+            border-width: 1.5px
+        }
+
+        /* ===== BREADCRUMB ===== */
+        .breadcrumb-custom {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: .5rem;
+            font-size: .8rem;
+            color: var(--text-secondary);
+            margin-bottom: .75rem;
+            flex-wrap: wrap
         }
 
-        .user-avatar {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            background: rgba(255,255,255,0.25);
+        .breadcrumb-custom a {
+            color: var(--blue-600);
+            text-decoration: none
+        }
+
+        .breadcrumb-custom a:hover {
+            color: var(--blue-700)
+        }
+
+        .breadcrumb-custom .separator {
+            color: var(--border)
+        }
+
+        .breadcrumb-custom .current {
+            color: var(--pink-500);
+            font-weight: 600
+        }
+
+        /* ===== CARDS ===== */
+        .card-modern {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .04);
+            transition: box-shadow .2s
+        }
+
+        .card-modern:hover {
+            box-shadow: 0 4px 14px rgba(2, 132, 199, .08)
+        }
+
+        .card-modern .card-header {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+            background: transparent;
+            font-weight: 600;
+            font-size: .92rem;
+            color: var(--text)
+        }
+
+        .card-modern .card-body {
+            padding: 1.5rem
+        }
+
+        /* ===== STAT CARDS ===== */
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 1.25rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            transition: all .2s
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(2, 132, 199, .08)
+        }
+
+        .stat-card .stat-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 12px;
             display: flex;
             align-items: center;
             justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0
+        }
+
+        .stat-card .stat-icon.blue {
+            background: var(--blue-100);
+            color: var(--blue-600)
+        }
+
+        .stat-card .stat-icon.pink {
+            background: var(--pink-50);
+            color: var(--pink-500)
+        }
+
+        .stat-card .stat-icon.green {
+            background: #e6f7e6;
+            color: #2b8442
+        }
+
+        .stat-card .stat-icon.orange {
+            background: #fef3e2;
+            color: #e67e22
+        }
+
+        .stat-card .stat-info {
+            flex: 1
+        }
+
+        .stat-card .stat-info .stat-label {
+            font-size: .72rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .04em
+        }
+
+        .stat-card .stat-info .stat-value {
+            font-size: 1.45rem;
             font-weight: 700;
-            color: #fff;
+            color: var(--text);
+            line-height: 1.2;
+            margin-top: 2px
         }
 
-        .user-details {
-            flex: 1;
+        .stat-card .stat-info .stat-desc {
+            font-size: .72rem;
+            color: var(--text-secondary);
+            margin-top: 2px
         }
 
-        .user-name {
+        /* ===== BUTTONS ===== */
+        .btn-modern {
+            display: inline-flex;
+            align-items: center;
+            gap: .4rem;
+            padding: .5rem 1rem;
+            font-size: .82rem;
             font-weight: 600;
-            color: #fff;
-            font-size: 14px;
-            margin: 0;
-        }
-
-        .user-role {
-            font-size: 11px;
-            color: rgba(255,255,255,0.6);
-            margin: 0;
-        }
-
-        .btn-logout {
-            display: block;
-            margin-top: 10px;
-            padding: 8px;
-            background: #0a3d6b;
-            color: #fff;
-            text-align: center;
-            border-radius: 6px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all .2s;
             text-decoration: none;
-            font-size: 13px;
+            line-height: 1.4
+        }
+
+        .btn-blue {
+            background: var(--blue-600);
+            color: #fff
+        }
+
+        .btn-blue:hover {
+            background: var(--blue-700);
+            color: #fff
+        }
+
+        .btn-pink {
+            background: var(--pink-500);
+            color: #fff
+        }
+
+        .btn-pink:hover {
+            background: var(--pink-600);
+            color: #fff
+        }
+
+        .btn-green {
+            background: #2b8442;
+            color: #fff
+        }
+
+        .btn-green:hover {
+            background: #1e6e33;
+            color: #fff
+        }
+
+        .btn-orange {
+            background: #e67e22;
+            color: #fff
+        }
+
+        .btn-orange:hover {
+            background: #c96c1a;
+            color: #fff
+        }
+
+        .btn-red {
+            background: #dc3545;
+            color: #fff
+        }
+
+        .btn-red:hover {
+            background: #c82333;
+            color: #fff
+        }
+
+        .btn-teal {
+            background: #17a2b8;
+            color: #fff
+        }
+
+        .btn-teal:hover {
+            background: #138496;
+            color: #fff
+        }
+
+        .btn-outline-blue {
+            border: 1.5px solid var(--blue-400);
+            color: var(--blue-600);
+            background: transparent
+        }
+
+        .btn-outline-blue:hover {
+            border-color: var(--blue-600);
+            background: var(--blue-50)
+        }
+
+        /* ===== FORMS ===== */
+        .form-modern {
+            width: 100%;
+            padding: .55rem .85rem;
+            font-size: .85rem;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            background: #fff;
+            color: var(--text);
+            transition: border-color .2s, box-shadow .2s;
+            outline: none
+        }
+
+        .form-modern:focus {
+            border-color: var(--blue-400);
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, .08)
+        }
+
+        .form-label-custom {
+            font-size: .8rem;
             font-weight: 600;
-            transition: background 0.2s;
+            color: var(--text);
+            margin-bottom: .35rem;
+            display: block
         }
 
-        .btn-logout:hover {
-            background: #072a4a;
+        /* ===== TABLES ===== */
+        .table-modern {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: .82rem
+        }
+
+        .table-modern thead th {
+            background: #f1f5f9;
+            color: var(--text);
+            font-weight: 600;
+            font-size: .72rem;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+            padding: .65rem .85rem;
+            border-bottom: 2px solid var(--border);
+            text-align: left;
+            white-space: nowrap
+        }
+
+        .table-modern tbody td {
+            padding: .55rem .85rem;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle
+        }
+
+        .table-modern tbody tr:hover {
+            background: #f8fafc
+        }
+
+        .table-modern tbody tr:last-child td {
+            border-bottom: none
+        }
+
+        /* ===== BADGES ===== */
+        .badge-modern {
+            display: inline-flex;
+            align-items: center;
+            gap: .25rem;
+            padding: .25rem .6rem;
+            font-size: .68rem;
+            font-weight: 600;
+            border-radius: 20px;
+            white-space: nowrap
+        }
+
+        .badge-blue {
+            background: var(--blue-100);
+            color: var(--blue-700)
+        }
+
+        .badge-pink {
+            background: var(--pink-50);
+            color: var(--pink-600)
+        }
+
+        .badge-green {
+            background: #e6f7e6;
+            color: #2b8442
+        }
+
+        .badge-orange {
+            background: #fef3e2;
+            color: #e67e22
+        }
+
+        .badge-red {
+            background: #fde8e8;
+            color: #dc3545
+        }
+
+        /* ===== ALERTS ===== */
+        .alert-modern {
+            padding: .85rem 1rem;
+            border-radius: 12px;
+            font-size: .85rem;
+            border: none;
+            margin-bottom: 1rem
+        }
+
+        .alert-modern.green {
+            background: #e6f7e6;
+            color: #2b8442;
+            border-left: 4px solid #2b8442
+        }
+
+        .alert-modern.red {
+            background: #fde8e8;
+            color: #dc3545;
+            border-left: 4px solid #dc3545
+        }
+
+        .alert-modern.orange {
+            background: #fef3e2;
+            color: #e67e22;
+            border-left: 4px solid #e67e22
+        }
+
+        .alert-modern.blue {
+            background: var(--blue-50);
+            color: var(--blue-700);
+            border-left: 4px solid var(--blue-500)
+        }
+
+        /* ===== WELCOME ===== */
+        .welcome-section {
+            background: linear-gradient(135deg, var(--blue-600) 0%, var(--blue-700) 100%);
+            border-radius: 16px;
+            padding: 1.75rem 2rem;
             color: #fff;
+            margin-bottom: 1.5rem
         }
 
-        /* TOP BAR - Sticky */
-        .top-bar {
-            position: sticky;
-            top: 0;
-            background: white;
-            padding: 15px 30px;
-            border-bottom: 2px solid #e2e8f0;
-            z-index: 999;
+        .welcome-section h1 {
+            color: #fff;
+            font-size: 1.35rem
+        }
+
+        .welcome-section p {
+            color: rgba(255, 255, 255, .7);
+            font-size: .85rem;
+            margin-top: .25rem
+        }
+
+        .welcome-section .welcome-date {
+            color: var(--pink-300);
+            font-weight: 600;
+            font-size: .8rem
+        }
+
+        /* ===== ACTIVITY ===== */
+        .activity-item {
+            display: flex;
+            align-items: flex-start;
+            gap: .75rem;
+            padding: .65rem 0;
+            border-bottom: 1px solid var(--border)
+        }
+
+        .activity-item:last-child {
+            border-bottom: none
+        }
+
+        .activity-item .activity-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            margin-top: 5px
+        }
+
+        .activity-item .activity-content {
+            flex: 1
+        }
+
+        .activity-item .activity-text {
+            font-size: .82rem;
+            color: var(--text)
+        }
+
+        .activity-item .activity-time {
+            font-size: .68rem;
+            color: var(--text-secondary);
+            margin-top: 2px
+        }
+
+        /* ===== STOCK ===== */
+        .stock-alert-item {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+            padding: .55rem 0;
+            border-bottom: 1px solid var(--border)
+        }
+
+        .stock-alert-item:last-child {
+            border-bottom: none
+        }
+
+        .stock-alert-item .stock-name {
+            flex: 1;
+            font-size: .85rem;
+            font-weight: 500
+        }
+
+        .stock-alert-item .stock-bar {
+            width: 80px;
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            overflow: hidden;
+            flex-shrink: 0
+        }
+
+        .stock-alert-item .stock-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width .5s
+        }
+
+        .stock-alert-item .stock-pct {
+            font-size: .72rem;
+            font-weight: 600;
+            min-width: 35px;
+            text-align: right
+        }
+
+        /* ===== NOTIF POPUP ===== */
+        #notifikasi-container {
+            position: fixed;
+            top: 72px;
+            right: 1.25rem;
+            z-index: 99999;
+            max-width: 380px;
+            width: calc(100% - 2.5rem)
+        }
+
+        /* ===== NOTIF DROPDOWN ===== */
+        .notif-dropdown {
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            width: 380px;
+            max-height: 440px;
+            overflow-y: auto;
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 12px 48px rgba(0, 0, 0, .15);
+            border: 1px solid var(--border);
+            display: none;
+            z-index: 10500
+        }
+
+        .notif-dropdown.show {
+            display: block
+        }
+
+        .notif-dropdown-header {
+            padding: .85rem 1.1rem;
+            border-bottom: 1px solid var(--border);
+            font-weight: 600;
+            font-size: .85rem;
+            color: var(--text);
             display: flex;
             justify-content: space-between;
             align-items: center;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-        }
-
-        .top-bar-title {
-            font-size: 20px;
-            font-weight: 700;
-            color: #0ea5e9;
-            margin: 0;
-        }
-
-        .top-bar-breadcrumb {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 13px;
-            color: #64748b;
-        }
-
-        .top-bar-breadcrumb a {
-            color: #0284c7;
-            text-decoration: none;
-        }
-
-        .top-bar-breadcrumb a:hover {
-            color: #0ea5e9;
-        }
-
-        /* MAIN CONTENT - Adjust for fixed sidebar */
-        .main-content {
-            margin-left: 260px;
-            padding: 0;
-            min-height: 100vh;
-            background: #f1f5f9;
-        }
-
-        .content-wrapper {
-            padding: 30px;
-        }
-
-        /* Filter Bar */
-        .filter-bar {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            align-items: center;
-            margin-bottom: 16px;
-            padding: 12px 16px;
+            position: sticky;
+            top: 0;
             background: #fff;
-            border-radius: 8px;
-            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+            border-radius: 14px 14px 0 0;
+            z-index: 1
         }
 
-        .filter-group {
+        .notif-item {
+            padding: .7rem 1rem;
+            border-bottom: 1px solid var(--border);
+            cursor: pointer;
+            transition: background .15s;
             display: flex;
-            gap: 8px;
-            align-items: center;
-            flex-wrap: wrap;
+            gap: .7rem;
+            align-items: flex-start
         }
 
-        .filter-input {
-            padding: 6px 12px;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
-            font-size: 13px;
-            outline: none;
-            transition: border-color 0.2s;
+        .notif-item:hover {
+            background: #f8fafc
         }
 
-        .filter-input:focus {
-            border-color: #0ea5e9;
+        .notif-item.unread {
+            background: var(--blue-50)
         }
 
-        /* Responsive */
+        .notif-item:last-child {
+            border-bottom: none
+        }
+
+        .notif-item .notif-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--pink-500);
+            flex-shrink: 0;
+            margin-top: 5px
+        }
+
+        .notif-item.read .notif-dot {
+            background: transparent
+        }
+
+        .notif-item .notif-content {
+            flex: 1
+        }
+
+        .notif-item .notif-title {
+            font-size: .82rem;
+            font-weight: 600;
+            color: var(--text)
+        }
+
+        .notif-item .notif-text {
+            font-size: .74rem;
+            color: var(--text-secondary);
+            margin-top: 1px
+        }
+
+        .notif-item .notif-time {
+            font-size: .64rem;
+            color: var(--text-secondary);
+            margin-top: 3px
+        }
+
+        /* ===== EMPTY STATE ===== */
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-secondary)
+        }
+
+        .empty-state .empty-icon {
+            font-size: 2.5rem;
+            margin-bottom: .75rem;
+            opacity: .4
+        }
+
+        .empty-state .empty-text {
+            font-size: .9rem
+        }
+
+        /* ===== CHART ===== */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-height: 280px
+        }
+
+        .chart-container-sm {
+            max-height: 200px
+        }
+
+        /* ===== TABLE RESPONSIVE ===== */
+        .table-responsive-modern {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin: 0 -.5rem;
+            padding: 0 .5rem
+        }
+
+        .table-responsive-modern::-webkit-scrollbar {
+            height: 4px
+        }
+
+        .table-responsive-modern::-webkit-scrollbar-track:transparent
+        }
+
+        .table-responsive-modern::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 2px
+        }
+
+        /* ===== SIDEBAR SCROLLBAR ===== */
+        .sidebar::-webkit-scrollbar {
+            width: 4px
+        }
+
+        .sidebar::-webkit-scrollbar-track:transparent
+        }
+
+        .sidebar::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, .2);
+            border-radius: 2px
+        }
+
+        /* ===== SIDEBAR OVERLAY ===== */
         .sidebar-overlay {
             display: none;
             position: fixed;
-            inset: 0;
-            background: rgba(0,0,0,0.5);
-            z-index: 999;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, .4);
+            z-index: 1025
         }
 
-        .hamburger-btn {
-            display: none;
-            background: none;
-            border: none;
-            font-size: 24px;
-            cursor: pointer;
-            padding: 4px 8px;
-            color: #0ea5e9;
+        .sidebar-overlay.show {
+            display: block
         }
 
-        @media (max-width: 768px) {
-            .hamburger-btn {
-                display: inline-block;
+        /* ===== PAGINATION (override Bootstrap) ===== */
+        .pagination {
+            display: flex;
+            gap: .25rem;
+            align-items: center;
+            flex-wrap: wrap
+        }
+
+        .pagination .page-item {
+            margin: 0
+        }
+
+        .pagination .page-link {
+            border: 1px solid var(--border);
+            border-radius: 10px !important;
+            padding: .4rem .8rem;
+            font-size: .8rem;
+            color: var(--blue-600);
+            background: #fff;
+            transition: all .2s;
+            margin: 0
+        }
+
+        .pagination .page-link:hover {
+            background: var(--blue-50);
+            border-color: var(--blue-300);
+            color: var(--blue-700)
+        }
+
+        .pagination .page-item.active .page-link {
+            background: var(--blue-600);
+            border-color: var(--blue-600);
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(2, 132, 199, .3)
+        }
+
+        .pagination .page-item.disabled .page-link {
+            background: #f8fafc;
+            color: #94a3b8;
+            border-color: var(--border)
+        }
+
+        /* ===== BOOTSTRAP OVERRIDES ===== */
+        .btn-primary {
+            background: var(--blue-600) !important;
+            border-color: var(--blue-600) !important;
+            border-radius: 10px !important
+        }
+
+        .btn-primary:hover {
+            background: var(--blue-700) !important;
+            border-color: var(--blue-700) !important
+        }
+
+        .btn-outline-primary {
+            border-radius: 10px !important;
+            color: var(--blue-600) !important;
+            border-color: var(--blue-400) !important
+        }
+
+        .btn-outline-primary:hover {
+            background: var(--blue-50) !important;
+            color: var(--blue-700) !important;
+            border-color: var(--blue-600) !important
+        }
+
+        .btn-success {
+            background: #2b8442 !important;
+            border-color: #2b8442 !important;
+            border-radius: 10px !important
+        }
+
+        .btn-warning {
+            background: #e67e22 !important;
+            border-color: #e67e22 !important;
+            color: #fff !important;
+            border-radius: 10px !important
+        }
+
+        .btn-info {
+            background: #17a2b8 !important;
+            border-color: #17a2b8 !important;
+            border-radius: 10px !important
+        }
+
+        .btn-danger {
+            border-radius: 10px !important
+        }
+
+        .btn-secondary {
+            border-radius: 10px !important;
+            background: #64748b !important;
+            border-color: #64748b !important;
+            color: #fff !important
+        }
+
+        .btn-secondary:hover {
+            background: #475569 !important;
+            border-color: #475569 !important;
+            color: #fff !important
+        }
+
+        .btn-secondary[disabled] {
+            background: #f1f5f9 !important;
+            border-color: var(--border) !important;
+            color: #94a3b8 !important;
+            cursor: default !important;
+            opacity: .65
+        }
+
+        .btn {
+            border-radius: 10px !important
+        }
+
+        .card {
+            border-radius: 14px !important;
+            border: 1px solid var(--border) !important;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .04) !important
+        }
+
+        .card-body {
+            padding: 1.5rem !important
+        }
+
+        .card-header:first-child {
+            border-radius: 14px 14px 0 0 !important;
+            padding: 1rem 1.5rem !important
+        }
+
+        .modal-content {
+            border-radius: 16px !important;
+            border: none !important
+        }
+
+        .bg-primary {
+            background: var(--blue-600) !important
+        }
+
+        .text-primary {
+            color: var(--blue-600) !important
+        }
+
+        /* ===== MOBILE ===== */
+        @media(max-width:767.98px) {
+            .topbar-hamburger {
+                display: block
             }
 
             .sidebar {
-                transform: translateX(-100%);
-                transition: transform 0.3s ease;
+                transform: translateX(-100%)
             }
 
             .sidebar.show {
-                transform: translateX(0);
-            }
-
-            .sidebar-overlay.show {
-                display: block;
+                transform: translateX(0)
             }
 
             .main-content {
                 margin-left: 0;
+                padding: 1rem;
+                padding-bottom: calc(var(--bottom-nav-height) + 1rem)
             }
 
-            .main {
-                margin-left: 0;
-            }
-        }
-
-        * {
-            box-sizing: border-box;
-            font-family: 'Segoe UI', sans-serif;
-        }
-
-        body {
-            margin: 0;
-            background: #f4f6f8;
-        }
-
-        .container {
-            display: flex;
-        }
-
-
-
-        /* CONTENT */
-        .content {
-            flex: 1;
-            padding: 25px;
-        }
-
-        .card {
-            background: white;
-            padding: 20px;
-            border-radius: 10px;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
-        }
-
-        .title {
-            font-size: 18px;
-            margin-bottom: 20px;
-            font-weight: 600;
-        }
-
-        input,
-        select {
-            width: 100%;
-            padding: 8px;
-            border: 1px solid #dcdde1;
-            border-radius: 6px;
-            font-size: 14px;
-        }
-
-        table {
-            width: 100%;
-            margin-top: 15px;
-            border-collapse: collapse;
-        }
-
-        th,
-        td {
-            border: 1px solid #eee;
-            padding: 8px;
-            font-size: 14px;
-        }
-
-        th {
-            background: #f1f2f6;
-        }
-
-        .btn {
-            background: #2ed573;
-            color: white;
-            border: none;
-            padding: 10px 16px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 14px;
-        }
-
-        .btn:hover {
-            background: #26c281;
-        }
-
-        .btn-add {
-            background: #1e90ff;
-            margin-top: 10px;
-        }
-
-        .row {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 10px;
-        }
-
-        .col {
-            flex: 1;
-        }
-
-        .table-modern {
-            width: 100%;
-            border-collapse: collapse;
-            border-radius: 12px;
-            overflow: hidden;
-            background: #fff;
-            font-size: 14px;
-        }
-
-        .table-modern th,
-        .table-modern td {
-            padding: 10px;
-            text-align: center;
-        }
-
-        .table-modern th {
-            background: #f5f5f5;
-            font-weight: 600;
-        }
-
-        .table-modern tr {
-            border-bottom: 1px solid #eee;
-        }
-
-        .table-modern tr:hover {
-            background: #fafafa;
-        }
-
-        /* AKSI */
-        .aksi-btn {
-            display: flex;
-            justify-content: center;
-            gap: 10px;
-        }
-
-        .aksi-btn a,
-        .aksi-btn button {
-            border: none;
-            background: #f0f0f0;
-            padding: 6px 10px;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-
-        .aksi-btn a:hover,
-        .aksi-btn button:hover {
-            background: #ddd;
-        }
-
-        /* MODAL */
-        #modal-detail {
-            animation: fadeIn 0.2s ease;
-        }
-
-        @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translate(-50%, -60%);
+            .bottom-nav {
+                display: flex
             }
 
-            to {
-                opacity: 1;
-                transform: translate(-50%, -50%);
+            .topbar-user .user-name,
+            .topbar-user .user-role {
+                display: none
+            }
+
+            #notifikasi-container {
+                right: .75rem;
+                max-width: calc(100vw - 1.5rem)
             }
         }
 
-        /* MAIN LAYOUT */
-        .main {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            margin-left: 260px;
-        }
+        @media(max-width:575.98px) {
+            .table-modern thead {
+                display: none
+            }
 
-        /* HEADER */
-        .header {
-            background: #fff;
-            padding: 15px 25px;
-            border-bottom: 1px solid #eee;
-            font-weight: 600;
-        }
+            .table-modern tbody tr {
+                display: block;
+                padding: .85rem;
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                margin-bottom: .75rem;
+                background: #fff;
+                box-shadow: 0 1px 4px rgba(0,0,0,.04);
+                position: relative
+            }
 
-        /* CONTENT */
-        .content {
-            padding: 25px;
-        }
+            .table-modern tbody td {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: .35rem 0;
+                border: none;
+                font-size: .8rem;
+                flex-wrap: wrap;
+                gap: .25rem
+            }
 
-        /* MODAL BACKGROUND */
-        #modal-bg {
-            display: none;
-            position: fixed;
-            top: 0;
+            .table-modern tbody td:not(:last-child) {
+                border-bottom: 1px dashed var(--border);
+                padding-bottom: .45rem;
+                margin-bottom: .35rem
+            }
+
+            .table-modern tbody td::before {
+                content: attr(data-label);
+                font-weight: 600;
+                color: var(--text);
+                font-size: .72rem;
+                margin-right: .5rem;
+                min-width: 80px;
+                flex-shrink: 0
+            }
+
+            .table-modern tbody td .badge,
+            .table-modern tbody td .btn {
+                font-size: .7rem
+            }
+
+            .table-modern tbody td .btn {
+                padding: .25rem .5rem
+            }
+
+            .table-modern tbody td[data-label="Aksi"] {
+                justify-content: flex-start;
+                gap: .35rem;
+                border-bottom: none;
+                padding-top: .5rem;
+                margin-top: .15rem;
+                background: var(--bg);
+                margin-left: -.85rem;
+                margin-right: -.85rem;
+                padding-left: .85rem;
+                padding-right: .85rem;
+                border-radius: 0 0 12px 12px
+            }
+
+            .table-modern tbody td[data-label="Aksi"]::before {
+                display: none
+            }
+
+            .table-modern tbody td[data-label*="Harga"] strong,
+            .table-modern tbody td[data-label*="Total"] strong {
+                font-size: .9rem;
+                color: var(--blue-700)
+            }
+
+            .table-modern tbody td[data-label="Status"] .badge {
+                font-size: .75rem;
+                padding: .3rem .65rem
+            }
+        }
+    
+        /* ===== STICKY COLUMNS for wide data tables ===== */
+        .table-sticky-first th:first-child,
+        .table-sticky-first td:first-child {
+            position: sticky;
             left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.5);
-            z-index: 999;
+            z-index: 2;
+            background: inherit
         }
 
-        /* MODAL BOX */
-        #modal-detail {
-            display: none;
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            width: 60%;
+        .table-sticky-first thead th:first-child {
+            z-index: 3
+        }
+
+        .table-sticky-first tbody td:first-child {
             background: #fff;
-            padding: 20px;
-            border-radius: 12px;
-            z-index: 1000;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            box-shadow: 2px 0 6px rgba(0,0,0,.06)
         }
 
-        .table td input,
-        .table td select {
-            min-width: 90px;
+        .table-sticky-second th:nth-child(2),
+        .table-sticky-second td:nth-child(2) {
+            position: sticky;
+            left: 50px;
+            z-index: 2;
+            background: inherit
         }
 
-        .table td {
-            vertical-align: middle;
+        .table-sticky-second thead th:nth-child(2) {
+            z-index: 3
         }
 
-        .card {
-            border-radius: 16px;
+        .table-sticky-second tbody td:nth-child(2) {
+            background: #fff;
+            box-shadow: 2px 0 6px rgba(0,0,0,.06)
         }
 
-        button {
-            border-radius: 10px;
+        /* Pastikan kolom angka tidak ketutup */
+        .table-responsive table.table-bordered th[width],
+        .table-responsive table.table-bordered td[width] {
+            min-width: 0
+        }
+        .table-responsive table.table-bordered th.num,
+        .table-responsive table.table-bordered td.num {
+            min-width: 70px
         }
 
-        .card {
-            border-radius: 16px;
-        }
-
-        .table td,
-        .table th {
-            vertical-align: middle;
-        }
-
-        .btn {
-            border-radius: 999px;
-        }
-
-        .badge {
-            font-size: 0.8rem;
-        }
-
-        .card {
-            border-radius: 18px;
-        }
-
-        .table td,
-        .table th {
-            vertical-align: middle;
-        }
-
-        .btn {
-            border-radius: 999px;
-        }
-
-        .badge {
-            font-size: 12px;
-        }
-
-        .table td,
-        .table th {
-            vertical-align: middle;
-        }
-
-        .card:hover {
-            transform: translateY(-2px);
-            transition: 0.2s;
-        }
-
-        /* ========================================
-    SILOGIN SOFT ENHANCEMENTS - FINAL
-   ======================================== */
-
-        /*  Soft Rounded Corners (Kecuali Tabel Header) */
-        .card,
-        .btn,
-        input,
-        select,
-        #modal-detail {
-            border-radius: 14px !important;
-        }
-
-        /* Tabel container: rounded luar saja */
-        .table-modern {
-            border-radius: 12px !important;
-            overflow: hidden;
-        }
-
-        /* Tabel header & cell: tetap clean & tegas */
-        .table-modern th,
-        .table-modern td {
-            border-radius: 0 !important;
-        }
-
-        /* Optional: rounded kecil di pojok atas header */
-        .table-modern thead th:first-child {
-            border-top-left-radius: 8px;
-        }
-
-        .table-modern thead th:last-child {
-            border-top-right-radius: 8px;
-        }
-
-        /* 🪄 Soft Shadow */
-        .card {
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06) !important;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        .card:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
-        }
-
-        /* Table: Header Gradient + Smooth Hover */
-        .table-modern th {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
-            color: white !important;
-            font-weight: 600;
-            letter-spacing: 0.3px;
-        }
-
-        .table-modern tbody tr {
-            transition: all 0.15s ease;
-        }
-
-        .table-modern tbody tr:hover {
-            background: linear-gradient(90deg, #f8fafc 0%, #f1f5f9 100%) !important;
-            transform: translateX(2px);
-        }
-
-        /* 🔘 Tombol: Besar, Rounded, Smooth Click */
-        .btn {
-            padding: 12px 24px !important;
-            font-weight: 500 !important;
-            font-size: 1rem !important;
-            border: none !important;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-            transition: all 0.2s ease !important;
-        }
-
-        .btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
-        }
-
-        .btn-success {
-            background: linear-gradient(135deg, #10b981, #059669) !important;
-        }
-
-        .btn-outline-secondary {
-            background: transparent !important;
-            border: 2px solid #cbd5e1 !important;
-            color: #475569 !important;
-        }
-
-        /*  Mobile: Tetap Nyaman di Layar Kecil */
-        @media (max-width: 768px) {
-            .btn {
-                width: 100%;
-                justify-content: center;
+        @media(max-width:767.98px) {
+            .table-responsive table.table-bordered {
+                min-width: 600px
             }
 
-            .row {
-                flex-direction: column;
-                gap: 12px;
+            .table-responsive table.table-bordered th,
+            .table-responsive table.table-bordered td {
+                white-space: nowrap;
+                font-size: .75rem;
+                padding: .4rem .35rem
             }
 
-            .table-modern {
-                font-size: 0.85rem;
+            .table-responsive table.table-bordered th {
+                font-size: .7rem;
+                padding: .35rem .3rem
             }
 
-            .table-modern th,
-            .table-modern td {
-                padding: 8px 6px;
+            .table-responsive table.table-bordered input,
+            .table-responsive table.table-bordered select {
+                font-size: .75rem !important;
+                padding: .25rem .35rem !important;
+                min-width: 55px
+            }
+
+            .table-responsive table.table-bordered .btn {
+                font-size: .65rem;
+                padding: .15rem .3rem
             }
         }
 
-        /* 🌙 Dark Mode Auto (Untuk Malam Hari) */
-        @media (prefers-color-scheme: dark) {
-            body {
-                background: #0f172a !important;
-                color: #f1f5f9;
+        @media(max-width:575.98px) {
+            .table-responsive table.table-bordered {
+                min-width: 500px
             }
-
-            .card,
-            #modal-detail {
-                background: #1e293b !important;
-                color: #f1f5f9;
-            }
-
-            input,
-            select {
-                background: #334155 !important;
-                border-color: #475569 !important;
-                color: #f1f5f9;
-            }
-
-            .table-modern {
-                background: #1e293b !important;
-            }
-
-            .table-modern th {
-                background: linear-gradient(135deg, #4f46e5, #7c3aed) !important;
-            }
-
-            .table-modern tbody tr:hover {
-                background: #334155 !important;
-            }
-        }
-
-        /* ✨ Micro-Animation: Subtle & Fast (Tidak Berat) */
-        @keyframes softPulse {
-
-            0%,
-            100% {
-                opacity: 1;
-            }
-
-            50% {
-                opacity: 0.95;
-            }
-        }
-
-        .btn:active {
-            animation: softPulse 0.15s ease;
-        }
-
-        /* 🧭 Fokus Indikator: Aksesibilitas untuk Semua */
-        input:focus,
-        select:focus,
-        button:focus {
-            outline: 2px solid #667eea;
-            outline-offset: 2px;
-        }
-
-        /* Fix Modal Centered */
-        .modal.fade .modal-dialog {
-            transition: transform 0.3s ease-out;
-        }
-
-        .modal.show .modal-dialog {
-            transform: none;
-        }
-
-        .modal.modal-static .modal-dialog {
-            transform: scale(1.02);
-        }
-
-        /* Ensure modal is on top */
-        .modal {
-            z-index: 1055 !important;
-        }
-
-        .modal-backdrop {
-            z-index: 1050 !important;
-        }
-
-        /* ============================================
-       CSS BARU: PAGINATION & TABLE STYLING
-       ============================================ */
-
-        /* Fix pagination button size */
-        .pagination .page-item .page-link {
-            padding: 0.375rem 0.75rem !important;
-            font-size: 0.875rem !important;
-        }
-
-        .pagination .page-item:first-child .page-link,
-        .pagination .page-item:last-child .page-link {
-            padding: 0.375rem 0.75rem !important;
-        }
-
-        /* Pagination Styling */
-        .pagination {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 8px;
-            margin-top: 20px;
-            list-style: none;
-            padding: 0;
-            flex-wrap: wrap;
-        }
-
-        .pagination li {
-            display: inline;
-        }
-
-        .pagination a,
-        .pagination span {
-            padding: 8px 16px;
-            border: 1px solid #e0e0e0;
-            border-radius: 8px;
-            text-decoration: none;
-            color: #2f3542;
-            transition: all 0.3s ease;
-            background: white;
-            font-weight: 500;
-        }
-
-        .pagination a:hover {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border-color: transparent;
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
-        }
-
-        .pagination .active span {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border-color: transparent;
-            font-weight: 600;
-        }
-
-        .pagination .disabled span {
-            color: #ccc;
-            cursor: not-allowed;
-            background: #f8f9fa;
-        }
-
-        /* Table Header Biru Gradasi */
-        .table-modern thead th {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
-            color: white !important;
-            font-weight: 600;
-            letter-spacing: 0.5px;
-            padding: 14px 10px;
-            border: none;
-            text-transform: uppercase;
-            font-size: 13px;
-        }
-
-        /* Hover effect untuk row */
-        .table-modern tbody tr:hover {
-            background: linear-gradient(90deg, #f0f4ff 0%, #e8eeff 100%) !important;
-            transition: all 0.2s ease;
-        }
-
-        /* Badge styling */
-        .badge {
-            padding: 6px 12px;
-            border-radius: 999px;
-            font-size: 12px;
-            font-weight: 500;
-            display: inline-block;
-        }
-
-        .badge-warning {
-            background: #fff3cd;
-            color: #856404;
-        }
-
-        .badge-info {
-            background: #d1ecf1;
-            color: #0c5460;
-        }
-
-        .badge-success {
-            background: #d4edda;
-            color: #155724;
-        }
-
-        /* Tombol Primary (Detail) */
-        .btn-primary {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-            border: none;
-            padding: 8px 20px;
-            border-radius: 8px;
-            color: white;
-            font-weight: 500;
-            transition: all 0.3s ease;
-            cursor: pointer;
-            text-decoration: none;
-            display: inline-block;
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
-        }
-
-        /* Text utility */
-        .fw-bold {
-            font-weight: 600 !important;
-        }
-
-        .text-success {
-            color: #10b981 !important;
-        }
-
-        /* Responsive table */
-        @media (max-width: 768px) {
-            .table-modern {
-                font-size: 12px;
-            }
-
-            .table-modern th,
-            .table-modern td {
-                padding: 8px 5px;
-            }
-
-            .pagination {
-                gap: 4px;
-            }
-
-            .pagination a,
-            .pagination span {
-                padding: 6px 12px;
-                font-size: 12px;
-            }
-        }
-    </style>
+        }</style>
 </head>
 
 <body>
 
-    <div class="container">
+    @php $role = session('role'); @endphp
 
-        <!-- SIDEBAR -->
-        <div class="sidebar">
-            <!-- Branding -->
-            <div class="sidebar-brand">
-                <h2 style="display: flex; align-items: center; gap: 10px;">
-                    <img src="{{ asset('images/logo.png') }}" alt="Logo" style="height: 50px; width: auto;">
-                    SILOGIN
-                </h2>
-                <small>Sistem Logistik MBG</small>
+    <!-- ===== TOPBAR ===== -->
+    <header class="topbar">
+        <div style="display:flex;align-items:center;gap:0.75rem;">
+            <button class="topbar-hamburger" onclick="toggleSidebar()" aria-label="Menu">&#9776;</button>
+            <a href="{{ route('dashboard') }}" class="topbar-brand">
+                <img src="{{ asset('images/logo.png') }}" alt="Logo">
+                <span style="display:none;" class="d-none d-sm-inline">SILOGIN</span>
+            </a>
+        </div>
+        <div class="topbar-right">
+            <span class="text-white-50 d-none d-md-inline"
+                style="font-size:0.75rem;">{{ now()->translatedFormat('l, d F Y') }}</span>
+
+            <!-- NOTIFICATION BELL -->
+            <div style="position:relative;">
+                <button class="topbar-btn" type="button" onclick="toggleNotifDropdown(event)">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                    </svg>
+                    <span id="notif-badge" class="notif-badge" style="display:none;">0</span>
+                </button>
+                <!-- NOTIF DROPDOWN -->
+                <div id="notif-dropdown" class="notif-dropdown">
+                    <div class="notif-dropdown-header">
+                        <span>Notifikasi</span>
+                        <a href="#" id="mark-all-read"
+                            style="font-size:0.75rem;color:var(--pink-500);text-decoration:none;font-weight:600;">Tandai
+                            dibaca</a>
+                    </div>
+                    <div id="notif-list">
+                        <div class="empty-state" style="padding:1.5rem;">
+                            <div class="empty-text">Memuat...</div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <!-- Menu Utama -->
-            @php
-                $role = session('role');
-            @endphp
+            <!-- USER INFO -->
+            <div class="topbar-user">
+                <div class="avatar">{{ strtoupper(substr(session('nama') ?? 'U', 0, 1)) }}</div>
+                <div>
+                    <div class="user-name">{{ session('nama') ?? 'User' }}</div>
+                    <div class="user-role">{{ ucfirst(session('role') ?? 'Staff') }}</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===== SIDEBAR OVERLAY ===== -->
+    <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    <!-- ===== SIDEBAR (Desktop) ===== -->
+    <aside class="sidebar" id="sidebar">
+        <ul class="sidebar-menu">
+            <li class="nav-header">Menu Utama</li>
+            <li class="nav-item">
+                <a href="{{ route('dashboard') }}"
+                    class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                    <span class="nav-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="7" height="7" />
+                            <rect x="14" y="3" width="7" height="7" />
+                            <rect x="14" y="14" width="7" height="7" />
+                            <rect x="3" y="14" width="7" height="7" />
+                        </svg>
+                    </span>
+                    <span class="nav-text">Dashboard</span>
+                </a>
+            </li>
 
             {{-- ======================== --}}
             {{-- ROLE: PIMPINAN --}}
             {{-- ======================== --}}
             @if($role === 'pimpinan')
-            <div class="menu-section">
-                <div class="menu-title">Menu Utama</div>
-                <ul class="sidebar-menu">
-                    <li>
-                        <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
-                            <span class="menu-icon">&#9632;</span>
-                            <span>Dashboard</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{{ route('rencana.approval-index') }}"
-                            class="{{ request()->routeIs('rencana.approval*') ? 'active' : '' }}">
-                            <span class="menu-icon">&#9776;</span>
-                            <span>Approval Rencana</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{{ route('penerimaan.index') }}"
-                            class="{{ request()->routeIs('penerimaan.*') ? 'active' : '' }}">
-                            <span class="menu-icon">&#9632;</span>
-                            <span>Penerimaan</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{{ route('penggunaan.index') }}"
-                            class="{{ request()->routeIs('penggunaan.index') ? 'active' : '' }}">
-                            <span class="menu-icon">&#9632;</span>
-                            <span>Penggunaan</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{{ route('laporan-jejak.index') }}"
-                            class="{{ request()->routeIs('laporan-jejak.*') ? 'active' : '' }}">
-                            <span class="menu-icon">&#9632;</span>
-                            <span>Laporan Jejak</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{{ route('users.index') }}"
-                            class="{{ request()->routeIs('users.*') ? 'active' : '' }}">
-                            <span class="menu-icon">&#9632;</span>
-                            <span>Kelola User</span>
-                        </a>
-                    </li>
-                </ul>
-            </div>
-
-            {{-- ======================== --}}
-            {{-- ROLE: AKUNTANSI --}}
-            {{-- ======================== --}}
-            @elseif($role === 'akuntansi')
-            <div class="menu-section">
-                <div class="menu-title">Perencanaan</div>
-                <ul class="sidebar-menu">
-                    <li>
-                        <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
-                            <span class="menu-icon">&#9632;</span>
-                            <span>Dashboard</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="#" class="dropdown-toggle {{ request()->routeIs('rencana.*') ? 'active' : '' }}"
-                            onclick="toggleDropdown(this)">
-                            <span class="menu-icon">&#9776;</span>
-                            <span>Rencana</span>
-                        </a>
-                        <div class="dropdown-menu-custom {{ request()->routeIs('rencana.*') ? 'show' : '' }}">
-                            <a href="{{ route('rencana.index') }}"
-                                class="{{ request()->routeIs('rencana.index') ? 'active' : '' }}">
-                                Data Rencana
-                            </a>
-                            <a href="{{ route('rencana.create') }}"
-                                class="{{ request()->routeIs('rencana.create') ? 'active' : '' }}">
-                                Buat Rencana
-                            </a>
-                        </div>
-                    </li>
-                    <li>
-                        <a href="{{ route('penerimaan.index') }}"
-                            class="{{ request()->routeIs('penerimaan.*') ? 'active' : '' }}">
-                            <span class="menu-icon">&#9632;</span>
-                            <span>Penerimaan</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{{ route('penggunaan.index') }}"
-                            class="{{ request()->routeIs('penggunaan.index') ? 'active' : '' }}">
-                            <span class="menu-icon">&#9632;</span>
-                            <span>Penggunaan</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{{ route('master-bahan.index') }}"
-                            class="{{ request()->routeIs('master-bahan.*') ? 'active' : '' }}">
-                            <span class="menu-icon">&#9632;</span>
-                            <span>Master Bahan</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{{ route('supplier.index') }}"
-                            class="{{ request()->routeIs('supplier.*') ? 'active' : '' }}">
-                            <span class="menu-icon">&#9632;</span>
-                            <span>Supplier</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{{ route('laporan-jejak.index') }}"
-                            class="{{ request()->routeIs('laporan-jejak.*') ? 'active' : '' }}">
-                            <span class="menu-icon">&#9632;</span>
-                            <span>Laporan Jejak</span>
-                        </a>
-                    </li>
-                </ul>
-            </div>
-
-            {{-- ======================== --}}
-            {{-- ROLE: LOGISTIK --}}
-            {{-- ======================== --}}
-            @elseif($role === 'logistik')
-            <div class="menu-section">
-                <div class="menu-title">Menu Utama</div>
-                <ul class="sidebar-menu">
-                    <li>
-                        <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
-                            <span class="menu-icon">&#9632;</span>
-                            <span>Dashboard</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{{ route('penerimaan.pilih-rencana') }}"
-                            class="{{ request()->routeIs('penerimaan.pilih-rencana') ? 'active' : '' }}">
-                            <span class="menu-icon">&#9632;</span>
-                            <span>Pilih Rencana</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="#" class="dropdown-toggle {{ request()->routeIs('penerimaan.*', 'penggunaan.*') ? 'active' : '' }}"
-                            onclick="toggleDropdown(this)">
-                            <span class="menu-icon">&#9776;</span>
-                            <span>Logistik</span>
-                        </a>
-                        <div class="dropdown-menu-custom {{ request()->routeIs('penerimaan.*', 'penggunaan.*') ? 'show' : '' }}">
-                            <a href="{{ route('penerimaan.index') }}"
-                                class="{{ request()->routeIs('penerimaan.index') ? 'active' : '' }}">
-                                Penerimaan
-                            </a>
-                            <a href="{{ route('penggunaan.index') }}"
-                                class="{{ request()->routeIs('penggunaan.index') ? 'active' : '' }}">
-                                Penggunaan
-                            </a>
-                            <a href="{{ route('penggunaan.create') }}"
-                                class="{{ request()->routeIs('penggunaan.create') ? 'active' : '' }}">
-                                Input Penggunaan
-                            </a>
-                        </div>
-                    </li>
-                    <li>
-                        <a href="{{ route('laporan-jejak.index') }}"
-                            class="{{ request()->routeIs('laporan-jejak.*') ? 'active' : '' }}">
-                            <span class="menu-icon">&#9632;</span>
-                            <span>Laporan Jejak</span>
-                        </a>
-                    </li>
-                </ul>
-            </div>
-            @endif
-
-            <!-- User Profile -->
-            <div class="sidebar-user">
-                <div class="user-info">
-                    <div class="user-avatar">
-                        {{ strtoupper(substr(session('nama') ?? 'U', 0, 1)) }}
-                    </div>
-                    <div class="user-details">
-                        <p class="user-name">{{ session('nama') ?? 'User' }}</p>
-                        <p class="user-role">{{ ucfirst(session('role') ?? 'Staff') }}</p>
-                    </div>
-                </div>
-
-                <a href="{{ route('logout') }}" onclick="return confirm('Yakin ingin logout?')"
-                    class="btn-logout">
-                    Logout
-                </a>
-            </div>
-        </div>
-
-        <!-- SIDEBAR OVERLAY (mobile) -->
-        <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
-
-        <!-- MAIN -->
-        <div class="main">
-
-            <!-- TOP BAR -->
-            <div class="top-bar">
-                <div style="display:flex; align-items:center; gap:10px;">
-                    <button class="hamburger-btn" onclick="toggleSidebar()" aria-label="Toggle sidebar">☰</button>
-                    <div>
-                        <h1 class="top-bar-title">@yield('page-title', 'Dashboard')</h1>
-                        <div class="top-bar-breadcrumb">
-                            <a href="#">Home</a>
-                            <span>/</span>
-                            <span>@yield('breadcrumb', 'Dashboard')</span>
-                        </div>
-                    </div>
-                </div>
-                <div style="display:flex; align-items:center; gap:15px;">
-                    <span class="text-muted">{{ now()->translatedFormat('l, d F Y') }}</span>
-
-                    <!-- ✅ USER INFO DI TOP BAR -->
-                    <div
-                        style="display:flex; align-items:center; gap:10px; padding:5px 15px; background:#f8f9fa; border-radius:999px;">
-                        <div
-                            style="width:35px; height:35px; border-radius:50%; background:linear-gradient(135deg, #667eea 0%, #764ba2 100%); color:white; display:flex; align-items:center; justify-content:center; font-weight:700;">
-                            {{ strtoupper(substr(session('nama') ?? 'U', 0, 1)) }}
-                        </div>
-                        <div>
-                            <div style="font-weight:600; font-size:13px; color:#1e3a5f;">{{ session('nama') }}</div>
-                            <div style="font-size:11px; color:#64748b;">{{ ucfirst(session('role')) }}</div>
-                        </div>
-                    </div>
-
-                    <!-- BELL NOTIFIKASI -->
-                    <div class="dropdown" style="position: relative;">
-                        <button class="btn"
-                            style="position: relative; padding: 8px 12px; background: #f8f9fa; border: none; font-size: 20px;"
-                            type="button" id="notifDropdown" data-bs-toggle="dropdown" aria-expanded="false">
-                            🔔
-                            <span id="notif-badge" class="badge bg-danger"
-                                style="position: absolute; top: 0; right: 0; font-size: 10px; padding: 2px 6px; display: none; border-radius: 999px;">0</span>
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="notifDropdown"
-                            style="width: 380px; max-height: 450px; overflow-y: auto; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.15);">
-                            <li>
-                                <h6 class="dropdown-header"
-                                    style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 12px 15px; margin: 0; border-radius: 12px 12px 0 0;">
-                                    🔔 Notifikasi</h6>
-                            </li>
-                            <div id="notif-list" style="max-height: 350px; overflow-y: auto;">
-                                <li><span class="dropdown-item text-muted text-center"
-                                        style="padding: 20px;">Memuat...</span></li>
-                            </div>
-                            <li>
-                                <hr class="dropdown-divider" style="margin: 0;">
-                            </li>
-                            <li><a class="dropdown-item text-center text-primary" href="#" id="mark-all-read"
-                                    style="font-weight: 600; padding: 10px;">✓ Tandai semua dibaca</a></li>
-                        </ul>
-                    </div>
-
-                    <!-- ✅ TOMBOL LOGOUT DI TOP BAR -->
-                    <a href="{{ route('logout') }}" onclick="return confirm('Yakin ingin logout?')"
-                        style="padding:8px 15px; background:#dc3545; color:white; text-decoration:none; border-radius:8px; font-size:13px; font-weight:600;">
-                        🚪 Logout
+                <li class="nav-item">
+                    <a href="{{ route('rencana.approval-index') }}"
+                        class="nav-link {{ request()->routeIs('rencana.approval*') ? 'active' : '' }}">
+                        <span class="nav-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 11l3 3L22 4" />
+                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                            </svg>
+                        </span>
+                        <span class="nav-text">Approval Rencana</span>
                     </a>
-                </div>
-            </div>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ route('penerimaan.index') }}"
+                        class="nav-link {{ request()->routeIs('penerimaan.*') ? 'active' : '' }}">
+                        <span class="nav-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path
+                                    d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                                <line x1="12" y1="22.08" x2="12" y2="12" />
+                            </svg>
+                        </span>
+                        <span class="nav-text">Penerimaan</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ route('penggunaan.index') }}"
+                        class="nav-link {{ request()->routeIs('penggunaan.index') ? 'active' : '' }}">
+                        <span class="nav-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10" />
+                                <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" />
+                                <path d="M12 18V6" />
+                            </svg>
+                        </span>
+                        <span class="nav-text">Penggunaan</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ route('laporan-jejak.index') }}"
+                        class="nav-link {{ request()->routeIs('laporan-jejak.*') ? 'active' : '' }}">
+                        <span class="nav-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                <polyline points="14 2 14 8 20 8" />
+                                <line x1="16" y1="13" x2="8" y2="13" />
+                                <line x1="16" y1="17" x2="8" y2="17" />
+                            </svg>
+                        </span>
+                        <span class="nav-text">Laporan Jejak</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ route('users.index') }}"
+                        class="nav-link {{ request()->routeIs('users.*') ? 'active' : '' }}">
+                        <span class="nav-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                                <circle cx="9" cy="7" r="4" />
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                            </svg>
+                        </span>
+                        <span class="nav-text">Kelola User</span>
+                    </a>
+                </li>
 
-            <!-- CONTENT -->
-            <div class="content">
-                @yield('content')
-            </div>
+                {{-- ======================== --}}
+                {{-- ROLE: AKUNTANSI --}}
+                {{-- ======================== --}}
+            @elseif($role === 'akuntansi')
+                <li class="nav-header">Perencanaan</li>
+                <li class="nav-item">
+                    <a href="javascript:void(0)" class="nav-link {{ request()->routeIs('rencana.*') ? 'active' : '' }}"
+                        onclick="toggleSubmenu(this)">
+                        <span class="nav-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                                <line x1="16" y1="2" x2="16" y2="6" />
+                                <line x1="8" y1="2" x2="8" y2="6" />
+                                <line x1="3" y1="10" x2="21" y2="10" />
+                            </svg>
+                        </span>
+                        <span class="nav-text">Rencana</span>
+                        <span class="nav-arrow {{ request()->routeIs('rencana.*') ? 'open' : '' }}">&#9654;</span>
+                    </a>
+                    <ul class="sidebar-submenu {{ request()->routeIs('rencana.*') ? 'open' : '' }}">
+                        <li class="nav-item">
+                            <a href="{{ route('rencana.index') }}"
+                                class="nav-link {{ request()->routeIs('rencana.index') && !request()->routeIs('rencana.create') ? 'active' : '' }}">
+                                <span class="nav-text">Data Rencana</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{{ route('rencana.create') }}"
+                                class="nav-link {{ request()->routeIs('rencana.create') ? 'active' : '' }}">
+                                <span class="nav-text">Buat Rencana</span>
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ route('penerimaan.index') }}"
+                        class="nav-link {{ request()->routeIs('penerimaan.*') ? 'active' : '' }}">
+                        <span class="nav-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path
+                                    d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                                <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                                <line x1="12" y1="22.08" x2="12" y2="12" />
+                            </svg>
+                        </span>
+                        <span class="nav-text">Penerimaan</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ route('penggunaan.index') }}"
+                        class="nav-link {{ request()->routeIs('penggunaan.index') ? 'active' : '' }}">
+                        <span class="nav-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10" />
+                                <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" />
+                                <path d="M12 18V6" />
+                            </svg>
+                        </span>
+                        <span class="nav-text">Penggunaan</span>
+                    </a>
+                </li>
+                <li class="nav-header">Referensi</li>
+                <li class="nav-item">
+                    <a href="{{ route('satuan.index') }}"
+                        class="nav-link {{ request()->routeIs('satuan.*') ? 'active' : '' }}">
+                        <span class="nav-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="4" y1="21" x2="4" y2="14" />
+                                <line x1="4" y1="10" x2="4" y2="3" />
+                                <line x1="12" y1="21" x2="12" y2="12" />
+                                <line x1="12" y1="8" x2="12" y2="3" />
+                                <line x1="20" y1="21" x2="20" y2="16" />
+                                <line x1="20" y1="12" x2="20" y2="3" />
+                                <line x1="1" y1="14" x2="7" y2="14" />
+                                <line x1="9" y1="8" x2="15" y2="8" />
+                                <line x1="17" y1="16" x2="23" y2="16" />
+                            </svg>
+                        </span>
+                        <span class="nav-text">Satuan</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ route('master-bahan.index') }}"
+                        class="nav-link {{ request()->routeIs('master-bahan.*') ? 'active' : '' }}">
+                        <span class="nav-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+                                <line x1="7" y1="7" x2="7.01" y2="7" />
+                            </svg>
+                        </span>
+                        <span class="nav-text">Master Bahan</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ route('supplier.index') }}"
+                        class="nav-link {{ request()->routeIs('supplier.*') ? 'active' : '' }}">
+                        <span class="nav-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path
+                                    d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                            </svg>
+                        </span>
+                        <span class="nav-text">Supplier</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ route('laporan-jejak.index') }}"
+                        class="nav-link {{ request()->routeIs('laporan-jejak.*') ? 'active' : '' }}">
+                        <span class="nav-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                <polyline points="14 2 14 8 20 8" />
+                                <line x1="16" y1="13" x2="8" y2="13" />
+                                <line x1="16" y1="17" x2="8" y2="17" />
+                            </svg>
+                        </span>
+                        <span class="nav-text">Laporan Jejak</span>
+                    </a>
+                </li>
 
+                {{-- ======================== --}}
+                {{-- ROLE: LOGISTIK --}}
+                {{-- ======================== --}}
+            @elseif($role === 'logistik')
+                <li class="nav-item">
+                    <a href="{{ route('penerimaan.pilih-rencana') }}"
+                        class="nav-link {{ request()->routeIs('penerimaan.pilih-rencana') ? 'active' : '' }}">
+                        <span class="nav-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10" />
+                                <line x1="12" y1="8" x2="12" y2="16" />
+                                <line x1="8" y1="12" x2="16" y2="12" />
+                            </svg>
+                        </span>
+                        <span class="nav-text">Pilih Rencana</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="javascript:void(0)"
+                        class="nav-link {{ request()->routeIs('penerimaan.*', 'penggunaan.*') ? 'active' : '' }}"
+                        onclick="toggleSubmenu(this)">
+                        <span class="nav-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+                            </svg>
+                        </span>
+                        <span class="nav-text">Operasional</span>
+                        <span
+                            class="nav-arrow {{ request()->routeIs('penerimaan.*', 'penggunaan.*') ? 'open' : '' }}">&#9654;</span>
+                    </a>
+                    <ul class="sidebar-submenu {{ request()->routeIs('penerimaan.*', 'penggunaan.*') ? 'open' : '' }}">
+                        <li class="nav-item">
+                            <a href="{{ route('penerimaan.index') }}"
+                                class="nav-link {{ request()->routeIs('penerimaan.index') ? 'active' : '' }}">
+                                <span class="nav-text">Penerimaan</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{{ route('penggunaan.index') }}"
+                                class="nav-link {{ request()->routeIs('penggunaan.index') ? 'active' : '' }}">
+                                <span class="nav-text">Penggunaan</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{{ route('penggunaan.create') }}"
+                                class="nav-link {{ request()->routeIs('penggunaan.create') ? 'active' : '' }}">
+                                <span class="nav-text">Input Penggunaan</span>
+                            </a>
+                        </li>
+                    </ul>
+                </li>
+                <li class="nav-item">
+                    <a href="{{ route('laporan-jejak.index') }}"
+                        class="nav-link {{ request()->routeIs('laporan-jejak.*') ? 'active' : '' }}">
+                        <span class="nav-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                <polyline points="14 2 14 8 20 8" />
+                                <line x1="16" y1="13" x2="8" y2="13" />
+                                <line x1="16" y1="17" x2="8" y2="17" />
+                            </svg>
+                        </span>
+                        <span class="nav-text">Laporan Jejak</span>
+                    </a>
+                </li>
+            @endif
+        </ul>
+        <!-- SIDEBAR FOOTER: LOGOUT -->
+        <div class="sidebar-footer">
+            <form action="{{ route('logout') }}" method="POST">
+                @csrf
+                <button type="submit" onclick="return confirm('Yakin ingin logout?')" class="nav-link"
+                    style="display:flex;align-items:center;gap:.7rem;width:100%;background:none;border:none;cursor:pointer;padding:.55rem .7rem;color:rgba(255,255,255,.6);border-radius:10px;font-size:.8rem;font-weight:500;">
+                    <span class="nav-icon">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                            <polyline points="16 17 21 12 16 7" />
+                            <line x1="21" y1="12" x2="9" y2="12" />
+                        </svg>
+                    </span>
+                    <span class="nav-text">Logout</span>
+                </button>
+            </form>
         </div>
+    </aside>
 
-    </div>
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="main-content" id="mainContent">
 
-    <!-- CUSTOM MODAL untuk DETAIL (bukan Bootstrap) -->
-    <div id="custom-modal-bg"></div>
+        <!-- Flash Messages -->
+        @if(session('success'))
+            <div class="alert-modern green">{{ session('success') }}</div>
+        @endif
+        @if(session('error'))
+            <div class="alert-modern red">{{ session('error') }}</div>
+        @endif
+        @if(session('warning'))
+            <div class="alert-modern orange">{{ session('warning') }}</div>
+        @endif
+        @if(session('info'))
+            <div class="alert-modern navy">{{ session('info') }}</div>
+        @endif
+        @if($errors->any())
+            <div class="alert-modern red">
+                <strong>Terjadi kesalahan:</strong>
+                <ul style="margin:0.25rem 0 0 1.25rem;padding:0;">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
-    <!-- HAPUS 'muted' AGAR SUARA BISA KELUAR -->
+        @yield('content')
+    </main>
+
+    <!-- ===== BOTTOM NAV (Mobile) ===== -->
+    <nav class="bottom-nav" id="bottomNav">
+        <a href="{{ route('dashboard') }}"
+            class="bottom-nav-item {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+            <span class="nav-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7" />
+                    <rect x="14" y="3" width="7" height="7" />
+                    <rect x="14" y="14" width="7" height="7" />
+                    <rect x="3" y="14" width="7" height="7" />
+                </svg>
+            </span>
+        </a>
+
+        @if($role === 'pimpinan')
+            <a href="{{ route('rencana.approval-index') }}"
+                class="bottom-nav-item {{ request()->routeIs('rencana.approval*') ? 'active' : '' }}">
+                <span class="nav-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 11l3 3L22 4" />
+                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                    </svg>
+                </span>
+                <span>Approval</span>
+            </a>
+        @elseif($role === 'akuntansi')
+            <a href="{{ route('rencana.index') }}"
+                class="bottom-nav-item {{ request()->routeIs('rencana.*') ? 'active' : '' }}">
+                <span class="nav-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                        <line x1="16" y1="2" x2="16" y2="6" />
+                        <line x1="8" y1="2" x2="8" y2="6" />
+                        <line x1="3" y1="10" x2="21" y2="10" />
+                    </svg>
+                </span>
+                <span>Rencana</span>
+            </a>
+        @elseif($role === 'logistik')
+            <a href="{{ route('penerimaan.pilih-rencana') }}"
+                class="bottom-nav-item {{ request()->routeIs('penerimaan.pilih-rencana') ? 'active' : '' }}">
+                <span class="nav-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="12" y1="8" x2="12" y2="16" />
+                        <line x1="8" y1="12" x2="16" y2="12" />
+                    </svg>
+                </span>
+                <span>Pilih</span>
+            </a>
+        @endif
+
+        <a href="javascript:void(0)" class="bottom-nav-item"
+            onclick="document.querySelector('.topbar-btn[type=\'button\']').click()">
+            <span class="nav-icon" style="position:relative;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                </svg>
+                <span id="notif-badge-mobile" class="notif-badge" style="display:none;">0</span>
+            </span>
+            <span>Notif</span>
+        </a>
+
+        <a href="{{ route('laporan-jejak.index') }}"
+            class="bottom-nav-item {{ request()->routeIs('laporan-jejak.*') ? 'active' : '' }}">
+            <span class="nav-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="16" y1="13" x2="8" y2="13" />
+                    <line x1="16" y1="17" x2="8" y2="17" />
+                </svg>
+            </span>
+            <span>Laporan</span>
+        </a>
+    </nav>
+
+    <!-- ===== AUDIO & NOTIF CONTAINER ===== -->
     <audio id="notif-sound" preload="auto">
         <source src="{{ asset('sounds/notif.mp3') }}" type="audio/mpeg">
-        Your browser does not support the audio element.
     </audio>
+    <div id="notifikasi-container"></div>
 
-    <!-- POPUP NOTIFIKASI CONTAINER - TAMBAHKAN DI SINI -->
-    <div id="notifikasi-container" style="position: fixed; top: 80px; right: 20px; z-index: 9999; max-width: 400px;">
-    </div>
-
-    <div style="
-    display:none;
-    position:fixed;
-    top:50%;
-    left:50%;
-    transform:translate(-50%, -50%);
-    width:60%;
-    background:#fff;
-    padding:20px;
-    border-radius:12px;
-    z-index:1000;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.1);">
-    </div>
-    <!-- Bootstrap JS (WAJIB untuk modal) -->
+    <!-- ===== SCRIPTS ===== -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
-    <!-- ✅ JAVASCRIPT SIDEBAR: Toggle Dropdown -->
     <script>
-        // Toggle Dropdown Menu
-        function toggleDropdown(element) {
-            event.preventDefault();
-            const dropdown = element.nextElementSibling;
-            dropdown.classList.toggle('show');
-            element.classList.toggle('active');
-        }
-
-        // Toggle Sidebar on Mobile
+        // SIDEBAR TOGGLE
         function toggleSidebar() {
-            document.querySelector('.sidebar').classList.toggle('show');
+            document.getElementById('sidebar').classList.toggle('show');
             document.querySelector('.sidebar-overlay').classList.toggle('show');
         }
 
-        // Auto-close dropdown when clicking outside
-        document.addEventListener('click', function (event) {
-            if (!event.target.closest('.sidebar-menu')) {
-                document.querySelectorAll('.dropdown-menu-custom').forEach(menu => {
-                    menu.classList.remove('show');
-                });
-                document.querySelectorAll('.dropdown-toggle').forEach(toggle => {
-                    toggle.classList.remove('active');
-                });
+        // SUBMENU TOGGLE
+        function toggleSubmenu(element) {
+            const submenu = element.nextElementSibling;
+            const arrow = element.querySelector('.nav-arrow');
+            if (submenu) {
+                submenu.classList.toggle('open');
+                if (arrow) arrow.classList.toggle('open');
+            }
+        }
+
+        // NOTIF DROPDOWN TOGGLE
+        function toggleNotifDropdown(event) {
+            event.stopPropagation();
+            const dd = document.getElementById('notif-dropdown');
+            dd.classList.toggle('show');
+        }
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('.topbar-btn') && !e.target.closest('.notif-dropdown')) {
+                document.getElementById('notif-dropdown')?.classList.remove('show');
             }
         });
-    </script>
 
-    <script>
+        // LOGOUT DROPDOWN CLOSE
+        document.addEventListener('click', function (e) {
+            const menu = document.getElementById('logout-menu');
+            if (menu && !e.target.closest('.topbar-user') && !e.target.closest('#logout-menu')) {
+                menu.classList.remove('show');
+            }
+        });
+
         // ============================================
-        // 🔔 SISTEM NOTIFIKASI - VERSI FINAL (PAKE LOCALSTORAGE)
+        // 🔔 SISTEM NOTIFIKASI - VERSI FINAL
         // ============================================
         let lastNotifId = 0;
         let currentUser = null;
         let hasShownInitialPopups = false;
-        let isChecking = false; // Prevent concurrent checks
+        let isChecking = false;
 
-        // ============================================
-        // 🚀 INIT: Dipanggil saat page load
-        // ============================================
         async function initNotifikasi() {
-            // Ambil info user
             try {
                 const userInfo = await fetch('/api/user/info').then(r => r.json());
                 currentUser = userInfo;
-
-                if (!currentUser.user_id) {
-                    console.log('⚠️ User tidak terdeteksi, notifikasi nonaktif');
-                    return;
-                }
-
-                // Ambil lastNotifId dari localStorage
+                if (!currentUser.user_id) { return; }
                 const storedLastId = localStorage.getItem('notif_lastId_' + currentUser.user_id);
-
                 if (storedLastId) {
-                    // User sudah pernah login di browser ini
                     lastNotifId = parseInt(storedLastId);
-                    hasShownInitialPopups = true; // Tidak tampilkan popup lagi
-                    console.log('✅ User sudah pernah login, lastNotifId:', lastNotifId);
+                    hasShownInitialPopups = true;
                 } else {
-                    // User baru pertama kali login di browser ini
                     lastNotifId = 0;
-                    hasShownInitialPopups = false; // Akan tampilkan popup untuk notifikasi yang ada
-                    console.log('✅ User baru login, akan tampilkan semua notifikasi');
+                    hasShownInitialPopups = false;
                 }
-
-                // Fetch notifikasi pertama kali
                 checkNotifikasiBaru();
-
-                // Update badge & list
                 updateNotifBadge();
                 updateNotifList();
-
-            } catch (error) {
-                console.error('❌ Error init notifikasi:', error);
-            }
+            } catch (error) { console.error('❌ Error init notifikasi:', error); }
         }
 
-        // ============================================
-        // 🔍 CHECK NOTIFIKASI BARU
-        // ============================================
         function checkNotifikasiBaru() {
-            if (isChecking) return; // Prevent concurrent checks
+            if (isChecking) return;
             isChecking = true;
-
             fetch('/api/notifikasi/check/' + lastNotifId)
                 .then(response => response.json())
                 .then(data => {
                     isChecking = false;
-
                     if (data.notifikasi && data.notifikasi.length > 0) {
                         if (!hasShownInitialPopups) {
-                            // ✅ PERTAMA KALI LOGIN: Tampilkan semua sebagai popup, bunyi 1x
-                            console.log('🔔 Pertama kali login, tampilkan', data.notifikasi.length, 'notifikasi');
-
-                            // Batasi max 3 popup sekaligus
                             const popupsToShow = data.notifikasi.slice(0, 3);
                             popupsToShow.forEach(notif => tampilkanNotifikasi(notif));
-
-                            // Bunyi 1x saja
                             playNotificationSound();
                             hasShownInitialPopups = true;
-
                         } else {
-                            // ✅ SUDAH PERNAH LOGIN: Hanya tampilkan yang benar-benar baru
-                            console.log('🔔 Ada', data.notifikasi.length, 'notifikasi baru');
-
                             data.notifikasi.forEach(notif => tampilkanNotifikasi(notif));
                             playNotificationSound();
                         }
-
-                        // ✅ Update lastNotifId ke ID tertinggi
                         const maxId = Math.max(...data.notifikasi.map(n => n.notifikasi_id));
                         lastNotifId = maxId;
-
-                        // ✅ Simpan ke localStorage
                         if (currentUser) {
                             localStorage.setItem('notif_lastId_' + currentUser.user_id, maxId);
                         }
-
-                        // Update badge & list
                         updateNotifBadge();
                         updateNotifList();
                     }
                 })
-                .catch(error => {
-                    isChecking = false;
-                    console.error('❌ Error check notifikasi:', error);
-                });
+                .catch(error => { isChecking = false; console.error('❌ Error check notifikasi:', error); });
         }
 
-        // ============================================
-        // 💬 TAMPILKAN POPUP NOTIFIKASI
-        // ============================================
         function tampilkanNotifikasi(notif) {
             const container = document.getElementById('notifikasi-container');
             if (!container) return;
-
             const notifDiv = document.createElement('div');
-
-            const colors = {
-                'info': '#3498db',
-                'success': '#2ecc71',
-                'warning': '#f39c12',
-                'error': '#e74c3c'
-            };
-
-            const icons = {
-                'info': 'ℹ️',
-                'success': '✅',
-                'warning': '⚠️',
-                'error': '❌'
-            };
-
+            const colors = { 'info': '#3498db', 'success': '#2ecc71', 'warning': '#f39c12', 'error': '#e74c3c' };
+            const icons = { 'info': 'ℹ️', 'success': '✅', 'warning': '⚠️', 'error': '❌' };
             notifDiv.className = 'notifikasi-popup';
-            notifDiv.style.cssText = `
-        background: white;
-        border-left: 4px solid ${colors[notif.tipe] || '#3498db'};
-        padding: 15px;
-        margin-bottom: 10px;
-        border-radius: 8px;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-        animation: slideIn 0.3s ease-out;
-        cursor: pointer;
-    `;
-
+            notifDiv.style.cssText = `background:white;border-left:4px solid ${colors[notif.tipe] || '#3498db'};padding:15px;margin-bottom:10px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15);animation:slideIn 0.3s ease-out;cursor:pointer;`;
             notifDiv.innerHTML = `
-        <div style="display: flex; align-items: start; gap: 10px;">
-            <div style="font-size: 24px;">${icons[notif.tipe] || 'ℹ️'}</div>
-            <div style="flex: 1;">
-                <div style="font-weight: bold; margin-bottom: 5px; color: #1e3a5f;">${notif.judul}</div>
-                <div style="font-size: 13px; color: #555;">${notif.pesan}</div>
-                <div style="font-size: 11px; color: #999; margin-top: 5px;">${notif.created_at}</div>
-            </div>
-            <button onclick="markAsReadAndClose(${notif.notifikasi_id}, this)" 
-                    style="background: none; border: none; cursor: pointer; font-size: 18px; color: #999; padding: 0 5px;">×</button>
-        </div>
-    `;
-
+            <div style="display:flex;align-items:start;gap:10px;">
+                <div style="font-size:24px;">${icons[notif.tipe] || 'ℹ️'}</div>
+                <div style="flex:1;">
+                    <div style="font-weight:bold;margin-bottom:5px;color:#1e3a5f;">${notif.judul}</div>
+                    <div style="font-size:13px;color:#555;">${notif.pesan}</div>
+                    <div style="font-size:11px;color:#999;margin-top:5px;">${notif.created_at}</div>
+                </div>
+                <button onclick="markAsReadAndClose(${notif.notifikasi_id}, this)" style="background:none;border:none;cursor:pointer;font-size:18px;color:#999;padding:0 5px;">×</button>
+            </div>`;
             container.appendChild(notifDiv);
-
-            // Auto hide setelah 10 detik
             setTimeout(() => {
                 if (notifDiv.parentElement) {
                     notifDiv.style.animation = 'slideOut 0.3s ease-out';
-                    setTimeout(() => {
-                        if (notifDiv.parentElement) {
-                            notifDiv.remove();
-                        }
-                    }, 300);
+                    setTimeout(() => { if (notifDiv.parentElement) notifDiv.remove(); }, 300);
                 }
             }, 10000);
         }
 
-        // ============================================
-        // ✅ MARK AS READ & CLOSE POPUP
-        // ============================================
         function markAsReadAndClose(notifId, button) {
             const popup = button.closest('.notifikasi-popup');
-
-            // Close popup dulu
             if (popup) {
                 popup.style.animation = 'slideOut 0.3s ease-out';
-                setTimeout(() => {
-                    if (popup.parentElement) {
-                        popup.remove();
-                    }
-                }, 300);
+                setTimeout(() => { if (popup.parentElement) popup.remove(); }, 300);
             }
-
-            // Update database
             fetch('/api/notifikasi/mark-as-read/' + notifId, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-                }
-            })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        updateNotifBadge();
-                        updateNotifList();
-                    }
-                })
-                .catch(error => console.error('Error:', error));
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }
+            }).then(r => r.json()).then(data => { if (data.success) { updateNotifBadge(); updateNotifList(); } });
         }
 
-        // ============================================
-        // 🔔 UPDATE BADGE
-        // ============================================
         function updateNotifBadge() {
-            fetch('/api/notifikasi/count')
-                .then(response => response.json())
-                .then(data => {
-                    const badge = document.getElementById('notif-badge');
-                    if (badge) {
-                        if (data.count > 0) {
-                            badge.textContent = data.count > 99 ? '99+' : data.count;
-                            badge.style.display = 'inline-block';
-                        } else {
-                            badge.style.display = 'none';
-                        }
-                    }
-                });
+            fetch('/api/notifikasi/count').then(r => r.json()).then(data => {
+                const badge = document.getElementById('notif-badge');
+                const badgeM = document.getElementById('notif-badge-mobile');
+                if (badge) {
+                    badge.textContent = data.count > 99 ? '99+' : data.count;
+                    badge.style.display = data.count > 0 ? 'inline-block' : 'none';
+                }
+                if (badgeM) {
+                    badgeM.textContent = data.count > 99 ? '99+' : data.count;
+                    badgeM.style.display = data.count > 0 ? 'inline-block' : 'none';
+                }
+            });
         }
 
-        // ============================================
-        // 📝 UPDATE DROPDOWN LIST
-        // ============================================
         function updateNotifList() {
-            fetch('/api/notifikasi/list')
-                .then(response => response.json())
-                .then(data => {
-                    const list = document.getElementById('notif-list');
-                    if (!list) return;
-
-                    if (data.notifikasi.length === 0) {
-                        list.innerHTML = '<li><span class="dropdown-item text-muted text-center" style="padding: 20px;">Tidak ada notifikasi</span></li>';
-                        return;
-                    }
-
-                    let html = '';
-                    data.notifikasi.forEach(notif => {
-                        const icons = {
-                            'info': 'ℹ️',
-                            'success': '✅',
-                            'warning': '⚠️',
-                            'error': '❌'
-                        };
-
-                        // ✅ Yang belum dibaca: bold + background biru muda
-                        // ✅ Yang sudah dibaca: opacity 0.6
-                        const isRead = notif.sudah_dibaca == 1;
-                        const readStyle = isRead
-                            ? 'opacity: 0.6; background: #f8f9fa;'
-                            : 'font-weight: 600; background: #f0f9ff;';
-
-                        html += `
-                    <li>
-                        <a class="dropdown-item" href="#" onclick="markAsRead(${notif.notifikasi_id}); return false;" 
-                           style="white-space: normal; padding: 10px 15px; border-bottom: 1px solid #eee; ${readStyle}">
-                            <div style="display: flex; gap: 8px;">
-                                <span style="font-size: 20px;">${icons[notif.tipe] || 'ℹ️'}</span>
-                                <div style="flex: 1;">
-                                    <div style="font-size: 13px;">${notif.judul}</div>
-                                    <div style="font-size: 12px; color: #666;">${notif.pesan.substring(0, 80)}${notif.pesan.length > 80 ? '...' : ''}</div>
-                                    <div style="font-size: 11px; color: #999; margin-top: 3px;">${notif.created_at}</div>
-                                </div>
-                            </div>
-                        </a>
-                    </li>
-                `;
-                    });
-                    list.innerHTML = html;
+            fetch('/api/notifikasi/list').then(r => r.json()).then(data => {
+                const list = document.getElementById('notif-list');
+                if (!list) return;
+                if (data.notifikasi.length === 0) {
+                    list.innerHTML = '<div class="empty-state" style="padding:1.5rem;"><div class="empty-text">Tidak ada notifikasi</div></div>';
+                    return;
+                }
+                let html = '';
+                data.notifikasi.forEach(notif => {
+                    const icons = { 'info': 'ℹ️', 'success': '✅', 'warning': '⚠️', 'error': '❌' };
+                    const isRead = notif.sudah_dibaca == 1;
+                    html += `
+                    <div class="notif-item ${isRead ? 'read' : 'unread'}" onclick="markAsRead(${notif.notifikasi_id})">
+                        <div class="notif-dot"></div>
+                        <div class="notif-content">
+                            <div class="notif-title">${icons[notif.tipe] || 'ℹ️'} ${notif.judul}</div>
+                            <div class="notif-text">${notif.pesan.substring(0, 80)}${notif.pesan.length > 80 ? '...' : ''}</div>
+                            <div class="notif-time">${notif.created_at}</div>
+                        </div>
+                    </div>`;
                 });
+                list.innerHTML = html;
+            });
         }
 
-        // ============================================
-        // ✅ MARK AS READ FROM DROPDOWN
-        // ============================================
         function markAsRead(notifId) {
             fetch('/api/notifikasi/mark-as-read/' + notifId, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-                }
-            })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        updateNotifList();
-                        updateNotifBadge();
-                    }
-                });
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }
+            }).then(r => r.json()).then(data => { if (data.success) { updateNotifList(); updateNotifBadge(); } });
         }
 
-        // ============================================
-        // ✅ MARK ALL AS READ
-        // ============================================
         document.getElementById('mark-all-read')?.addEventListener('click', function (e) {
             e.preventDefault();
-
             fetch('/api/notifikasi/mark-all-as-read', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-                }
-            })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        updateNotifList();
-                        updateNotifBadge();
-
-                        // ✅ Update localStorage ke ID tertinggi
-                        if (currentUser && lastNotifId > 0) {
-                            localStorage.setItem('notif_lastId_' + currentUser.user_id, lastNotifId);
-                        }
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }
+            }).then(r => r.json()).then(data => {
+                if (data.success) {
+                    updateNotifList();
+                    updateNotifBadge();
+                    if (currentUser && lastNotifId > 0) {
+                        localStorage.setItem('notif_lastId_' + currentUser.user_id, lastNotifId);
                     }
-                });
+                }
+            });
         });
 
-        // ============================================
-        // 🎨 CSS ANIMATION
-        // ============================================
+        // CSS ANIMATIONS
         const style = document.createElement('style');
         style.textContent = `
-    @keyframes slideIn {
-        from { transform: translateX(400px); opacity: 0; }
-        to { transform: translateX(0); opacity: 1; }
-    }
-    @keyframes slideOut {
-        from { transform: translateX(0); opacity: 1; }
-        to { transform: translateX(400px); opacity: 0; }
-    }
-`;
+        @keyframes slideIn { from { transform: translateX(400px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes slideOut { from { transform: translateX(0); opacity: 1; } to { transform: translateX(400px); opacity: 0; } }
+    `;
         document.head.appendChild(style);
 
-        // ============================================
-        // 🔊 AUDIO UNLOCK - WAJIB UNTUK BROWSER MODERN
-        // ============================================
+        // AUDIO
         let audioUnlocked = false;
         const notifSound = document.getElementById('notif-sound');
-
         function unlockAudio() {
             if (audioUnlocked) return;
-
             if (notifSound) {
                 notifSound.muted = false;
                 notifSound.volume = 1.0;
-
-                notifSound.play().then(() => {
-                    notifSound.pause();
-                    notifSound.currentTime = 0;
-                    audioUnlocked = true;
-                    console.log('✅ Audio unlocked successfully');
-                }).catch(e => {
-                    console.log('⚠️ Audio unlock failed:', e);
-                });
+                notifSound.play().then(() => { notifSound.pause(); notifSound.currentTime = 0; audioUnlocked = true; }).catch(e => { });
             }
         }
-
         document.addEventListener('click', unlockAudio, { once: true });
         document.addEventListener('keydown', unlockAudio, { once: true });
 
-        // ============================================
-        // 🔊 PLAY NOTIFICATION SOUND
-        // ============================================
         function playNotificationSound() {
-            if (!audioUnlocked) {
-                console.log('⚠️ Audio not unlocked yet');
-                return;
-            }
-
+            if (!audioUnlocked) return;
             if (notifSound) {
                 notifSound.currentTime = 0;
                 notifSound.volume = 1.0;
-
-                notifSound.play().catch(e => {
-                    console.log('❌ Failed to play sound:', e);
-                });
+                notifSound.play().catch(e => { });
             }
         }
 
-        // ============================================
-        // START: Init saat page load
-        // ============================================
         document.addEventListener('DOMContentLoaded', function () {
             initNotifikasi();
 
-            // ✅ CHECK SETIAP 2 DETIK (sesuai permintaan Nira)
-            setInterval(checkNotifikasiBaru, 2000);
+            // Auto data-label for mobile card view
+            document.querySelectorAll('.table-modern').forEach(tbl => {
+                let headers = [];
+                tbl.querySelectorAll('thead th').forEach(th => {
+                    headers.push(th.textContent.trim());
+                });
+                if (headers.length === 0) return;
+                tbl.querySelectorAll('tbody tr').forEach(tr => {
+                    tr.querySelectorAll('td').forEach((td, i) => {
+                        if (i < headers.length && !td.hasAttribute('data-label')) {
+                            td.setAttribute('data-label', headers[i]);
+                        }
+                    });
+                });
+            });
 
-            // ✅ Update badge & list setiap 5 detik
-            setInterval(() => {
-                updateNotifBadge();
-                updateNotifList();
-            }, 5000);
+            setInterval(checkNotifikasiBaru, 2000);
+            setInterval(() => { updateNotifBadge(); updateNotifList(); }, 5000);
         });
     </script>
 

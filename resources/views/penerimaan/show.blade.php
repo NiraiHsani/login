@@ -1,54 +1,47 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="content">
-        {{-- HEADER --}}
-        <div class="card mb-3">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                <div>
-                    <div style="font-size:18px; font-weight:600;">📦 Detail Penerimaan</div>
-                    <div style="font-size:13px; color:#888;">
-                        {{ \Carbon\Carbon::parse($penerimaan->tanggal_penerimaan)->translatedFormat('d F Y H:i') }} WIB
-                    </div>
-                </div>
+    <div class="card card-modern">
+        <div class="card-header">📦 Detail Penerimaan</div>
+        <div class="card-body">
 
-                {{-- Status Badge --}}
-                @php
-                    $badge = match ($penerimaan->status) {
-                        'menunggu' => ['bg' => '#f1c40f', 'text' => '⏳ Menunggu'],
-                        'dicek' => ['bg' => '#3498db', 'text' => '✓ Dicek'],
-                        'diterima' => ['bg' => '#2ecc71', 'text' => '✅ Diterima'],
-                        default => ['bg' => '#95a5a6', 'text' => ucfirst($penerimaan->status)]
-                    };
-                @endphp
-                <span
-                    style="background:{{ $badge['bg'] }}; color:white; padding:6px 14px; border-radius:999px; font-size:13px; font-weight:500;">
-                    {{ $badge['text'] }}
-                </span>
+        {{-- Status & Date --}}
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <div style="font-size:13px; color:var(--text-secondary);">
+                {{ \Carbon\Carbon::parse($penerimaan->tanggal_penerimaan)->translatedFormat('d F Y H:i') }} WIB
             </div>
+            @php
+                $badge = match ($penerimaan->status) {
+                    'menunggu' => ['bg' => '#fef3c7', 'text' => '⏳ Menunggu', 'textColor' => '#92400e'],
+                    'dicek' => ['bg' => '#dbeafe', 'text' => '✓ Dicek', 'textColor' => '#1e40af'],
+                    'diterima' => ['bg' => '#d1fae5', 'text' => '✅ Diterima', 'textColor' => '#065f46'],
+                    default => ['bg' => '#e5e7eb', 'text' => ucfirst($penerimaan->status), 'textColor' => '#374151']
+                };
+            @endphp
+            <span class="badge-modern" style="background:{{ $badge['bg'] }}; color:{{ $badge['textColor'] }};">
+                {{ $badge['text'] }}
+            </span>
         </div>
 
-        {{-- INFO CARD --}}
-        <div class="card mb-3">
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:20px;">
-                <div>
-                    <div style="font-size:12px; color:#888;">🧾 Nomor Nota</div>
-                    <div style="font-weight:600;">{{ $penerimaan->nomor_nota ?? '-' }}</div>
+        {{-- INFO GRID --}}
+        <div class="row g-3 mb-3">
+            <div class="col-md-4">
+                <div style="font-size:12px; color:var(--text-secondary);">🧾 Nomor Nota</div>
+                <div style="font-weight:600;">{{ $penerimaan->nomor_nota ?? '-' }}</div>
+            </div>
+            <div class="col-md-4">
+                <div style="font-size:12px; color:var(--text-secondary);">📅 Tanggal Terima</div>
+                <div style="font-weight:600;">
+                    {{ \Carbon\Carbon::parse($penerimaan->tanggal_penerimaan)->format('d/m/Y H:i') }} WIB
                 </div>
-                <div>
-                    <div style="font-size:12px; color:#888;">📅 Tanggal Terima</div>
-                    <div style="font-weight:600;">
-                        {{ \Carbon\Carbon::parse($penerimaan->tanggal_penerimaan)->format('d/m/Y H:i') }} WIB
-                    </div>
-                </div>
-                <div>
-                    <div style="font-size:12px; color:#888;">🏪 Supplier</div>
-                    <div style="font-weight:600;">
-                        @php
-                            $suppliers = $penerimaan->details->pluck('supplier.nama_supplier')->unique()->filter();
-                        @endphp
-                        {{ $suppliers->count() == 1 ? $suppliers->first() : $suppliers->count() . ' Supplier' }}
-                    </div>
+            </div>
+            <div class="col-md-4">
+                <div style="font-size:12px; color:var(--text-secondary);">🏪 Supplier</div>
+                <div style="font-weight:600;">
+                    @php
+                        $suppliers = $penerimaan->details->pluck('supplier.nama_supplier')->unique()->filter();
+                    @endphp
+                    {{ $suppliers->count() == 1 ? $suppliers->first() : $suppliers->count() . ' Supplier' }}
                 </div>
             </div>
         </div>
@@ -59,54 +52,49 @@
         @endphp
 
         @if(!empty($fotosNota))
-            <div class="card mb-3">
-                <div style="font-weight:600; margin-bottom:10px;">
-                    📷 Foto Nota ({{ count($fotosNota) }} file)
-                </div>
-                <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                    @foreach($fotosNota as $foto)
-                        @if($foto)
-                            <img src="{{ asset('storage/' . $foto) }}"
-                                onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22120%22 height=%22120%22%3E%3Crect fill=%22%23ddd%22 width=%22120%22 height=%22120%22/%3E%3Ctext fill=%22%23999%22 x=%2250%%22 y=%2250%%22 text-anchor=%22middle%22 dy=%22.3em%22%3EGagal load%3C/text%3E%3C/svg%3E';"
-                                style="width:120px; height:120px; object-fit:cover; border-radius:8px; cursor:pointer; border:2px solid #eee;"
-                                onclick="window.open(this.src, '_blank')">
-                        @endif
-                    @endforeach
+            <div class="card-modern mb-3">
+                <div class="card-header">📷 Foto Nota ({{ count($fotosNota) }} file)</div>
+                <div class="card-body">
+                    <div class="d-flex gap-2 flex-wrap">
+                        @foreach($fotosNota as $foto)
+                            @if($foto)
+                                <img src="{{ asset('storage/' . $foto) }}"
+                                    onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22120%22 height=%22120%22%3E%3Crect fill=%22%23ddd%22 width=%22120%22 height=%22120%22/%3E%3Ctext fill=%22%23999%22 x=%2250%%22 y=%2250%%22 text-anchor=%22middle%22 dy=%22.3em%22%3EGagal load%3C/text%3E%3C/svg%3E';"
+                                    style="width:120px; height:120px; object-fit:cover; border-radius:8px; cursor:pointer; border:2px solid var(--border);"
+                                    onclick="window.open(this.src, '_blank')">
+                            @endif
+                        @endforeach
+                    </div>
                 </div>
             </div>
         @endif
 
         {{-- TABEL DETAIL BARANG --}}
-        <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                <div style="font-weight:600;">📦 Detail Barang ({{ $penerimaan->details->count() }} item)</div>
-
-                {{-- Tombol Edit (Hanya untuk Logistik & jika status memungkinkan) --}}
+        <div class="card-modern">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>📦 Detail Barang ({{ $penerimaan->details->count() }} item)</span>
                 @if(session('role') === 'logistik' && in_array($penerimaan->status, ['menunggu', 'dicek']))
-                    <a href="{{ route('penerimaan.edit', $penerimaan->penerimaan_id) }}"
-                        class="btn btn-outline-primary btn-sm rounded-3">
-                        ✏️ Edit
-                    </a>
+                    <a href="{{ route('penerimaan.edit', $penerimaan->penerimaan_id) }}" class="btn btn-outline-primary btn-sm">✏️ Edit</a>
                 @endif
             </div>
-
-            <div style="overflow-x:auto;">
+            <div class="card-body">
+            <div class="table-responsive-modern">
                 <table class="table-modern">
                     <thead>
                         <tr>
-                            <th>No</th>
-                            <th>Bahan</th>
-                            <th>Supplier</th>
-                            <th>Satuan</th>
-                            <th>Datang</th>
-                            <th>Baik</th>
-                            <th>Rusak</th>
-                            <th>Harga Satuan</th>
-                            <th>Subtotal</th>
-                            <th>Foto Baik</th>
-                            <th>Foto Rusak</th>
-                            <th>Foto Timbangan</th>
-                            <th>Keterangan</th>
+                            <th width="4%">No</th>
+                            <th width="16%">Bahan</th>
+                            <th width="12%">Supplier</th>
+                            <th width="6%">Satuan</th>
+                            <th width="6%">Datang</th>
+                            <th width="6%">Baik</th>
+                            <th width="6%">Rusak</th>
+                            <th width="10%">Harga Satuan</th>
+                            <th width="10%">Subtotal</th>
+                            <th width="8%">Foto Baik</th>
+                            <th width="8%">Foto Rusak</th>
+                            <th width="8%">Foto Timbangan</th>
+                            <th width="10%">Keterangan</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -175,21 +163,18 @@
                 </table>
             </div>
         </div>
-
     </div>
-    <!-- Di show.blade.php, bagian action buttons -->
-    <div style="display:flex; gap:10px; margin-top:20px;">
+
+    <div class="d-flex gap-2 mt-3 flex-wrap">
         <a href="{{ route('penerimaan.index') }}" class="btn btn-secondary">← Kembali</a>
 
         @if(session('role') === 'logistik' && $penerimaan->status == 'selesai')
-            <a href="{{ route('penggunaan.create', $penerimaan->penerimaan_id) }}"
-                class="btn btn-outline-primary">
-                🍳 Buat Penggunaan dari Penerimaan Ini
-            </a>
+            <a href="{{ route('penggunaan.create', $penerimaan->penerimaan_id) }}" class="btn btn-outline-primary">🍳 Buat Penggunaan</a>
         @endif
 
         <a href="{{ route('penerimaan.struk', $penerimaan->penerimaan_id) }}" class="btn btn-outline-dark" target="_blank">🧾 Struk</a>
         <a href="{{ route('penerimaan.export-laporan', $penerimaan->penerimaan_id) }}" class="btn btn-success">📄 Laporan Word</a>
     </div>
+        </div>
     </div>
 @endsection

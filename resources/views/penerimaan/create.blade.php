@@ -32,8 +32,11 @@
                 <div class="row g-3">
                     <div class="col-md-4">
                         <label class="fw-bold fs-6 mb-2">📅 Tanggal Penerimaan</label>
-                        <input type="datetime-local" name="tanggal_penerimaan" class="form-control form-control-lg rounded-3"
-                            value="{{ now()->format('Y-m-d\TH:i') }}" required style="font-size: 1.1rem;">
+                        <input type="text" class="form-control form-control-lg rounded-3"
+                            value="{{ \Carbon\Carbon::parse($rencana->tanggal_mulai)->format('d/m/Y H:i') }} WIB"
+                            readonly style="background:#f8f9fa; font-weight:bold; font-size: 1.1rem;">
+                        <input type="hidden" name="tanggal_penerimaan" value="{{ $rencana->tanggal_mulai }}">
+                        <small class="text-muted">Auto dari tanggal rencana</small>
                     </div>
                     <div class="col-md-4">
                         <label class="fw-bold fs-6 mb-2">🧾 Nomor Nota</label>
@@ -49,7 +52,7 @@
                             id="fotoNotaInput"
                             name="foto_nota[]" 
                             class="form-control form-control-lg rounded-3"
-                            accept="image/*" 
+                            accept=".jpg,.jpeg,.png"
                             multiple 
                             style="font-size: 1rem;">
                         
@@ -71,23 +74,23 @@
         <div class="card shadow-sm rounded-4 border-0">
             <div class="card-body p-4">
                 <div class="table-responsive">
-                    <table class="table table-bordered align-middle" id="tabel-penerimaan">
+                    <table class="table table-bordered align-middle table-sticky-first" id="tabel-penerimaan">
                         <thead class="table-light">
                             <tr>
-                                <th class="text-center" style="width: 50px;">No</th>
-                                <th>Bahan</th>
-                                <th>Supplier</th>
-                                <th>Rencana</th>
-                                <th>Satuan</th>
-                                <th>Datang</th>
-                                <th>Baik</th>
-                                <th>Rusak</th>
-                                <th>Harga</th>
-                                <th>Foto Baik</th>
-                                <th>Foto Rusak</th>
-                                <th>Foto Timbangan</th>
-                                <th>Keterangan</th>
-                                <th>Aksi</th>
+                                <th width="5%" class="text-center">No</th>
+                                <th width="18%">Nama Bahan</th>
+                                <th width="12%">Supplier</th>
+                                <th width="8%">Rencana</th>
+                                <th width="6%">Satuan</th>
+                                <th width="8%">Jml Datang</th>
+                                <th width="8%">Jml Baik</th>
+                                <th width="7%">Jml Rusak</th>
+                                <th width="10%">Harga Satuan</th>
+                                <th width="8%">Foto Baik</th>
+                                <th width="8%">Foto Rusak</th>
+                                <th width="8%">Foto Timbangan</th>
+                                <th width="8%">Keterangan</th>
+                                <th width="5%">Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -160,15 +163,15 @@
                                     </td>
                                     <td>
                                         <input type="file" name="detail[{{ $loop->index }}][foto_baik]"
-                                            class="form-control rounded-3" accept="image/*">
+                                            class="form-control rounded-3" accept=".jpg,.jpeg,.png">
                                     </td>
                                     <td>
                                         <input type="file" name="detail[{{ $loop->index }}][foto_rusak]"
-                                            class="form-control rounded-3" accept="image/*">
+                                            class="form-control rounded-3" accept=".jpg,.jpeg,.png">
                                     </td>
                                     <td>
                                         <input type="file" name="detail[{{ $loop->index }}][foto_timbangan]"
-                                            class="form-control rounded-3" accept="image/*">
+                                            class="form-control rounded-3" accept=".jpg,.jpeg,.png">
                                     </td>
                                     <td>
                                         <input type="text" name="detail[{{ $loop->index }}][keterangan]"
@@ -664,23 +667,53 @@ document.querySelector('form').addEventListener('submit', function (e) {
                 // ✅ MANAGE MULTI-FILE UPLOAD SATU PER SATU
         let selectedFiles = [];
 
-        // Handle file selection
+        function validateFile(file) {
+            const maxSize = 2 * 1024 * 1024;
+            const allowedExts = ['.jpg', '.jpeg', '.png'];
+            if (file.size > maxSize) return 'Ukuran file "' + file.name + '" melebihi 2MB';
+            let ext = '.' + file.name.split('.').pop().toLowerCase();
+            if (!allowedExts.includes(ext)) return 'Format file "' + file.name + '" tidak didukung. Gunakan JPG/JPEG/PNG';
+            return null;
+        }
+
+        function showFileError(inputElement, message) {
+            let parent = inputElement.closest('.col-md-4') || inputElement.parentElement;
+            parent.querySelectorAll('.file-error-msg').forEach(el => el.remove());
+            inputElement.classList.add('is-invalid');
+            let errorDiv = document.createElement('div');
+            errorDiv.className = 'invalid-feedback file-error-msg d-block';
+            errorDiv.style.fontSize = '0.8rem';
+            errorDiv.style.marginTop = '4px';
+            errorDiv.textContent = message;
+            parent.appendChild(errorDiv);
+        }
+
+        // Handle file selection untuk foto nota
         document.getElementById('fotoNotaInput').addEventListener('change', function(e) {
             let newFiles = Array.from(e.target.files);
             
-            // Tambah ke array (max 10)
+            // Hapus error sebelumnya
+            let parent = this.closest('.col-md-4');
+            parent.querySelectorAll('.file-error-msg').forEach(el => el.remove());
+            this.classList.remove('is-invalid');
+            
             for (let file of newFiles) {
+                // Validasi file dulu
+                let errorMsg = validateFile(file);
+                if (errorMsg) {
+                    showFileError(this, errorMsg);
+                    this.value = '';
+                    continue;
+                }
                 if (selectedFiles.length >= 10) {
-                    alert('⚠️ Maksimal 10 foto nota');
+                    alert('Maksimal 10 foto nota');
                     break;
                 }
-                // Cek duplikat
                 if (!selectedFiles.find(f => f.name === file.name && f.size === file.size)) {
                     selectedFiles.push(file);
                 }
             }
             
-            // Update preview
             updateFotoNotaPreview();
         });
 
@@ -728,8 +761,7 @@ document.querySelector('form').addEventListener('submit', function (e) {
             updateFotoNotaPreview();
         };
 
-        // ✅ COMPLETE SUBMIT HANDLER - Simple & Reliable
-// ✅ SIMPLE SUBMIT HANDLER - Hanya validasi, biarkan browser handle file
+        // ✅ COMPLETE SUBMIT HANDLER - With File Validation
 document.querySelector('form').addEventListener('submit', function(e) {
     let hasError = false;
     let firstErrorField = null;
@@ -737,8 +769,39 @@ document.querySelector('form').addEventListener('submit', function(e) {
     // Reset error styling
     document.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
     document.querySelectorAll('.table-danger').forEach(el => el.classList.remove('table-danger'));
+    document.querySelectorAll('.file-error-msg').forEach(el => el.remove());
     
-    // Validasi tabel (kode yang sudah ada)
+    // ✅ VALIDASI FILE: Foto Nota
+    let fotoNotaInput = document.getElementById('fotoNotaInput');
+    if (fotoNotaInput && fotoNotaInput.files) {
+        for (let file of fotoNotaInput.files) {
+            let errorMsg = validateFile(file);
+            if (errorMsg) {
+                showFileError(fotoNotaInput, errorMsg);
+                hasError = true;
+                if (!firstErrorField) firstErrorField = fotoNotaInput;
+            }
+        }
+    }
+    
+    // ✅ VALIDASI FILE: Detail foto (baik, rusak, timbangan)
+    document.querySelectorAll('#tabel-penerimaan tbody tr').forEach(row => {
+        ['foto_baik', 'foto_rusak', 'foto_timbangan'].forEach(fotoType => {
+            let input = row.querySelector(`[name*="${fotoType}"]`);
+            if (input && input.files && input.files.length > 0) {
+                for (let file of input.files) {
+                    let errorMsg = validateFile(file);
+                    if (errorMsg) {
+                        showFileError(input, errorMsg);
+                        hasError = true;
+                        if (!firstErrorField) firstErrorField = input;
+                    }
+                }
+            }
+        });
+    });
+    
+    // Validasi tabel
     document.querySelectorAll('#tabel-penerimaan tbody tr').forEach((row, rowIndex) => {
         let isFromRencana = row.dataset.fromRencana === 'true';
         let masterBahanId = row.querySelector('[name*="master_bahan_id"]')?.value;
@@ -787,8 +850,26 @@ document.querySelector('form').addEventListener('submit', function(e) {
         return false;
     }
     
-    // ✅ BIARKAN SUBMIT NORMAL - Browser handle file upload
     return true;
+});
+
+// ✅ VALIDASI FILE LANGSUNG SAAT DIPILIH (onchange) untuk detail foto (baik, rusak, timbangan)
+document.querySelectorAll('#tabel-penerimaan input[type="file"]').forEach(input => {
+    input.addEventListener('change', function() {
+        let container = this.closest('td') || this.parentElement;
+        container.querySelectorAll('.file-error-msg').forEach(el => el.remove());
+        this.classList.remove('is-invalid');
+        
+        if (this.files && this.files.length > 0) {
+            for (let file of this.files) {
+                let errorMsg = validateFile(file);
+                if (errorMsg) {
+                    showFileError(this, errorMsg);
+                    this.value = '';
+                }
+            }
+        }
+    });
 });
 });
 </script>

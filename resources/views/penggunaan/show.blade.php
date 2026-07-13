@@ -14,13 +14,13 @@
             <!-- Badge Jenis -->
             @php
                 $badge = match ($penggunaan->jenis_penggunaan) {
-                    'racik' => ['bg' => 'warning', 'icon' => '🥕', 'label' => 'Racik'],
-                    'kitchen' => ['bg' => 'info', 'icon' => '🍳', 'label' => 'Kitchen'],
-                    'pemorsian' => ['bg' => 'success', 'icon' => '🍱', 'label' => 'Pemorsian'],
-                    'operasional' => ['bg' => 'secondary', 'icon' => '🧹', 'label' => 'Operasional'],
+                    'racik' => ['bg' => 'warning', 'icon' => '🥕', 'label' => 'Racik', 'text' => 'text-dark'],
+                    'kitchen' => ['bg' => 'info', 'icon' => '🍳', 'label' => 'Kitchen', 'text' => 'text-dark'],
+                    'pemorsian' => ['bg' => 'success', 'icon' => '🍱', 'label' => 'Pemorsian', 'text' => ''],
+                    'operasional' => ['bg' => 'secondary', 'icon' => '🧹', 'label' => 'Operasional', 'text' => ''],
                 };
             @endphp
-            <span class="badge bg-{{ $badge['bg'] }} fs-6 px-3 py-2">
+            <span class="badge bg-{{ $badge['bg'] }} {{ $badge['text'] }} fs-6 px-3 py-2">
                 {{ $badge['icon'] }} {{ $badge['label'] }}
             </span>
         </div>
@@ -66,6 +66,7 @@
                     <table class="table table-modern">
                         <thead>
                             <tr>
+                                <th>No</th>
                                 <th>Bahan</th>
                                 <th>Satuan</th>
                                 <th>Digunakan</th>
@@ -77,6 +78,7 @@
                         <tbody>
                             @foreach($penggunaan->details as $d)
                                 <tr>
+                                    <td class="text-center fw-bold">{{ $loop->iteration }}</td>
                                     <td class="fw-bold">{{ $d->bahan->nama_bahan }}</td>
                                     <td>{{ $d->bahan->satuan->nama_satuan ?? '-' }}</td>
                                     <td class="text-danger">{{ number_format($d->jumlah_digunakan, 2) }}</td>
@@ -88,7 +90,7 @@
                         </tbody>
                         <tfoot class="table-light">
                             <tr>
-                                <td colspan="2" class="text-end fw-bold">TOTAL NETTO:</td>
+                                <td colspan="3" class="text-end fw-bold">TOTAL NETTO:</td>
                                 <td colspan="4" class="fw-bold text-success">
                                     {{ number_format($penggunaan->details->sum(fn($d) => $d->jumlah_digunakan - ($d->jumlah_retur ?? 0)), 2) }}
                                 </td>

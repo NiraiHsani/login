@@ -106,29 +106,27 @@
                     </table>
                 </div>
 
-                {{-- Pagination --}}
-                @if($bahan->hasPages())
-                    <nav class="pagination mt-3">
+                @if($bahan->lastPage() > 1)
+                    <div class="mt-3 d-flex justify-content-center gap-2">
                         @if($bahan->onFirstPage())
-                            <span class="disabled">← Prev</span>
+                            <span class="btn btn-sm btn-secondary" disabled>← Prev</span>
                         @else
-                            <a href="{{ $bahan->appends(['search' => $search])->previousPageUrl() }}">← Prev</a>
+                            <a href="{{ $bahan->appends(['search' => $search])->previousPageUrl() }}" class="btn btn-sm btn-primary">← Prev</a>
                         @endif
 
-                        @foreach($bahan->getUrlRange(1, $bahan->lastPage()) as $page => $url)
-                            @if($page == $bahan->currentPage())
-                                <span class="active">{{ $page }}</span>
-                            @else
-                                <a href="{{ $url . ($search ? '&search=' . urlencode($search) : '') }}">{{ $page }}</a>
-                            @endif
-                        @endforeach
+                        @for($i = 1; $i <= $bahan->lastPage(); $i++)
+                            <a href="{{ $bahan->url($i) . ($search ? '&search=' . urlencode($search) : '') }}"
+                                class="btn btn-sm {{ $bahan->currentPage() == $i ? 'btn-success' : 'btn-outline-primary' }}">
+                                {{ $i }}
+                            </a>
+                        @endfor
 
                         @if($bahan->hasMorePages())
-                            <a href="{{ $bahan->appends(['search' => $search])->nextPageUrl() }}">Next →</a>
+                            <a href="{{ $bahan->appends(['search' => $search])->nextPageUrl() }}" class="btn btn-sm btn-primary">Next →</a>
                         @else
-                            <span class="disabled">Next →</span>
+                            <span class="btn btn-sm btn-secondary" disabled>Next →</span>
                         @endif
-                    </nav>
+                    </div>
                 @endif
 
                 <div class="text-muted small mt-2">

@@ -79,10 +79,6 @@
                         <input type="date" name="tanggal_sampai" class="form-control rounded-3"
                             value="{{ $tanggalSampai ?? '' }}">
                     </div>
-                    <a href="{{ route('laporan-jejak.export-pdf', $bahan->master_bahan_id) }}?tanggal_dari={{ $tanggalDari }}&tanggal_sampai={{ $tanggalSampai }}"
-            class="btn btn-danger rounded-3 flex-fill">
-            📄 Download PDF Resmi
-        </a>
                     <div class="col-md-3">
                         <button type="submit" class="btn btn-primary rounded-3 w-100">
                             🔍 Filter

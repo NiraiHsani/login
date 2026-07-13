@@ -1,10 +1,12 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="card">
-        <div class="title">📝 Input Rencana Kebutuhan</div>
-        <a href="{{ route('rencana.index') }}" class="btn"> ← Kembali ke Data Rencana</a>
-        <br><br>
+    <div class="card card-modern">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>📝 Input Rencana Kebutuhan</span>
+            <a href="{{ route('rencana.index') }}" class="btn btn-secondary btn-sm">← Kembali</a>
+        </div>
+        <div class="card-body">
 
         <form action="{{ route('rencana.store') }}" method="POST">
             @csrf
@@ -45,11 +47,12 @@
                 <table class="table table-bordered align-middle" id="table-detail">
                     <thead class="table-light">
                         <tr>
-                            <th width="25%">📦 Bahan</th>
-                            <th width="20%">🏪 Supplier</th>
+                            <th width="5%">No</th>
+                            <th width="23%">📦 Bahan</th>
+                            <th width="18%">🏪 Supplier</th>
                             <th width="10%">🔢 Jumlah</th>
-                            <th width="15%">⚖️ Satuan</th>
-                            <th width="15%">💰 Harga/Satuan</th>
+                            <th width="13%">⚖️ Satuan</th>
+                            <th width="13%">💰 Harga/Satuan</th>
                             <th width="10%">🧮 Subtotal</th>
                             <th width="5%">🗑️</th>
                         </tr>
@@ -57,13 +60,14 @@
                     <tbody>
                         <!-- BARIS PERTAMA (Static) -->
                         <tr>
+                            <td class="text-center fw-bold">1</td>
                             <!-- Kolom Bahan: SEARCHABLE dengan Datalist -->
                             <td>
                                 <!-- Input untuk mengetik + autocomplete -->
                                 <input type="text" name="detail[0][bahan_nama]"
                                     class="form-control form-control-sm bahan-search" list="bahan-list-0"
                                     placeholder="Ketik nama bahan..." autocomplete="off" data-index="0"
-                                    oninput="filterBahan(this)" onchange="pilihBahanDariDatalist(this)" required>
+                                    onchange="pilihBahanDariDatalist(this)" required>
 
                                 <!-- Hidden field: menyimpan master_bahan_id yang dipilih (untuk dikirim ke backend) -->
                                 <input type="hidden" name="detail[0][bahan]" class="bahan-id-hidden" required>
@@ -151,6 +155,7 @@
             <br>
             <button type="submit" class="btn btn-success btn-lg px-5">💾 Simpan Rencana</button>
         </form>
+        </div>
     </div>
 
     <!-- ========== JAVASCRIPT: Interaktivitas Form ========== -->
@@ -303,6 +308,7 @@
             //  TEMPLATE BARIS BARU (dengan searchable bahan)
             let row = `
                     <tr>
+                        <td class="text-center fw-bold">${index + 1}</td>
                         <!-- Bahan: Searchable -->
                         <td>
                             <input type="text" 
@@ -313,8 +319,7 @@
                                    placeholder="Ketik nama bahan..."
                                    autocomplete="off"
                                    data-index="${index}"
-                                   oninput="filterBahan(this)"
-                                   onchange="pilihBahanDariDatalist(this)">
+                                    onchange="pilihBahanDariDatalist(this)">
                             <input type="hidden" name="detail[${index}][bahan]" class="bahan-id-hidden" required>
                             <datalist id="bahan-list-${index}">${datalistOptions}</datalist>
                             <small class="text-muted satuan-hint">💡 Satuan saran: <span>-</span></small>

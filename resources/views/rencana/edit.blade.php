@@ -5,10 +5,12 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="card">
-        <div class="title">✏️ Edit Rencana Kebutuhan</div>
-        <a href="{{ route('rencana.index') }}" class="btn"> ← Kembali ke Data Rencana</a>
-        <br><br>
+    <div class="card card-modern">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>✏️ Edit Rencana Kebutuhan</span>
+            <a href="{{ route('rencana.index') }}" class="btn btn-secondary btn-sm">← Kembali</a>
+        </div>
+        <div class="card-body">
 
         {{-- TAMPILKAN CATATAN REVISI JIKA ADA --}}
         @if($rencana->status === 'revisi' && $rencana->catatan_approval)
@@ -72,11 +74,12 @@
                 <table class="table table-bordered align-middle" id="table-detail">
                     <thead class="table-light">
                         <tr>
-                            <th width="25%">📦 Bahan</th>
-                            <th width="20%">🏪 Supplier</th>
+                            <th width="5%">No</th>
+                            <th width="23%">📦 Bahan</th>
+                            <th width="18%">🏪 Supplier</th>
                             <th width="10%">🔢 Jumlah</th>
-                            <th width="15%">⚖️ Satuan</th>
-                            <th width="15%">💰 Harga/Satuan</th>
+                            <th width="13%">⚖️ Satuan</th>
+                            <th width="13%">💰 Harga/Satuan</th>
                             <th width="10%">🧮 Subtotal</th>
                             <th width="5%">🗑️</th>
                         </tr>
@@ -85,6 +88,7 @@
                         <!-- LOOP DATA YANG SUDAH ADA -->
                         @foreach($rencana->details as $i => $d)
                             <tr>
+                                <td class="text-center fw-bold">{{ $loop->iteration }}</td>
                                 <!-- Kolom Bahan: SEARCHABLE dengan Datalist -->
                                 <td>
                                     <input type="text" name="detail[{{ $i }}][bahan_nama]"
@@ -206,6 +210,7 @@
                 </button>
             </div>
         </form>
+        </div>
     </div>
 
     <!-- ========== JAVASCRIPT ========== -->
@@ -330,6 +335,7 @@
 
             let row = `
             <tr>
+                <td class="text-center fw-bold">${index + 1}</td>
                 <td>
                     <input type="text" 
                            name="detail[${index}][bahan_nama]" 

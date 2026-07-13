@@ -68,16 +68,17 @@
                     <h5 class="mb-3">📦 Detail Bahan yang Digunakan</h5>
 
                     <div class="table-responsive">
-                        <table class="table table-bordered align-middle" id="tabel-penggunaan">
+                        <table class="table table-bordered align-middle table-sticky-first" id="tabel-penggunaan">
                             <thead class="table-light">
                                 <tr>
-                                    <th style="width: 30%;">Bahan <span class="text-danger">*</span></th>
-                                    <th style="width: 15%;">Stok Tersedia</th>
-                                    <th style="width: 10%;">Satuan</th>
-                                    <th style="width: 15%;">Jumlah Digunakan <span class="text-danger">*</span></th>
-                                    <th style="width: 10%;">Jumlah Retur</th>
-                                    <th style="width: 10%;">Netto</th>
-                                    <th style="width: 10%;">Keterangan</th>
+                                    <th style="width: 5%;">No</th>
+                                    <th style="width: 28%;">Bahan <span class="text-danger">*</span></th>
+                                    <th style="width: 13%;">Stok Tersedia</th>
+                                    <th style="width: 9%;">Satuan</th>
+                                    <th style="width: 14%;">Jumlah Digunakan <span class="text-danger">*</span></th>
+                                    <th style="width: 9%;">Jumlah Retur</th>
+                                    <th style="width: 9%;">Netto</th>
+                                    <th style="width: 9%;">Keterangan</th>
                                     <th style="width: 5%;">Aksi</th>
                                 </tr>
                             </thead>
@@ -86,6 +87,7 @@
                                 @foreach($existingDetails as $i => $d)
                                 <tr class="{{ $d['is_from_parent'] ? 'table-light row-from-parent' : '' }}" 
                                     data-is-from-parent="{{ $d['is_from_parent'] ? 'true' : 'false' }}">
+                                    <td class="text-center fw-bold">{{ $loop->iteration }}</td>
                                     <td>
                                         @if($d['is_from_parent'])
                                             {{-- Row dari parent: READ-ONLY --}}
@@ -149,6 +151,7 @@
                                 {{-- ✅ ROW DEFAULT KOSONG (untuk tambah manual) --}}
                                 @php $nextIndex = count($existingDetails); @endphp
                                 <tr id="row-default">
+                                    <td class="text-center fw-bold">{{ $nextIndex + 1 }}</td>
                                     <td>
                                         <input type="text" list="bahan-datalist" 
                                             class="form-control bahan-search rounded-3"
@@ -327,6 +330,7 @@
                 let index = document.querySelectorAll('#tabel-penggunaan tbody tr').length;
                 let row = `
                     <tr>
+                        <td class="text-center fw-bold">${index + 1}</td>
                         <td>
                             <input type="text" list="bahan-datalist" 
                                 class="form-control bahan-search rounded-3"

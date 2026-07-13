@@ -1,19 +1,15 @@
 @extends('layouts.app')
 
 @section('content')
-    <div class="card">
-        <div style="text-align:center; margin-bottom:20px;">
-            <h3>📦 Penerimaan Barang</h3>
-            <small style="color:#777;">Monitoring barang masuk</small>
-        </div>
+    <div class="card card-modern">
+        <div class="card-header">📦 Penerimaan Barang <small style="color:var(--text-secondary);font-weight:400;">Monitoring barang masuk</small></div>
+        <div class="card-body">
 
-        <form method="GET" class="filter-bar">
-            <div class="filter-group">
+        <form method="GET" class="mb-3 d-flex gap-2 align-items-end flex-wrap">
+            <div class="d-flex gap-2 align-items-center flex-wrap">
                 <input type="text" name="search" placeholder="Cari nomor nota atau status..."
-                    value="{{ request('search') }}" class="filter-input">
-            </div>
-            <div class="filter-group">
-                <select name="status" class="filter-input">
+                    value="{{ request('search') }}" class="form-modern" style="width:220px;">
+                <select name="status" class="form-modern" style="width:150px;">
                     <option value="">Semua Status</option>
                     <option value="selesai" {{ request('status') == 'selesai' ? 'selected' : '' }}>Selesai</option>
                     <option value="approve" {{ request('status') == 'approve' ? 'selected' : '' }}>Approve</option>
@@ -63,9 +59,9 @@
                                 @if($suppliers->count() == 0)
                                     <span style="color:#ccc;">-</span>
                                 @elseif($suppliers->count() == 1)
-                                    <span class="badge badge-info">{{ $suppliers->first() }}</span>
+                                    <span class="badge bg-info text-dark">{{ $suppliers->first() }}</span>
                                 @else
-                                    <span class="badge badge-info" title="{{ $suppliers->join(', ') }}">
+                                    <span class="badge bg-info text-dark" title="{{ $suppliers->join(', ') }}">
                                         {{ $suppliers->count() }} Supplier
                                     </span>
                                 @endif
@@ -89,19 +85,19 @@
 
                             <td>
                                 @if($p->status == 'menunggu')
-                                    <span class="badge badge-warning">⏳ Menunggu</span>
+                                    <span class="badge bg-warning text-dark">⏳ Menunggu</span>
                                 @elseif($p->status == 'dicek')
-                                    <span class="badge badge-info">✓ Dicek</span>
+                                    <span class="badge bg-info text-dark">✓ Dicek</span>
                                 @elseif($p->status == 'selesai')
-                                    <span class="badge badge-success">✅ Selesai</span>
+                                    <span class="badge bg-success">✅ Selesai</span>
                                 @else
-                                    <span class="badge badge-secondary">{{ ucfirst($p->status) }}</span>
+                                    <span class="badge bg-secondary">{{ ucfirst($p->status) }}</span>
                                 @endif
                             </td>
 
                             <td>
                                 @if($p->details->whereNotNull('keterangan')->count() > 0)
-                                    <span class="badge badge-warning">📝 Ada Catatan</span>
+                                    <span class="badge bg-warning text-dark">📝 Ada Catatan</span>
                                 @else
                                     <span style="color:#ccc;">-</span>
                                 @endif
@@ -151,29 +147,28 @@
             </table>
         </div>
 
-        {{-- Pagination --}}
-        @if($penerimaan->hasPages())
-            <nav class="pagination">
+        @if($penerimaan->lastPage() > 1)
+            <div class="mt-3 d-flex justify-content-center gap-2">
                 @if($penerimaan->onFirstPage())
-                    <span class="disabled">← Prev</span>
+                    <span class="btn btn-sm btn-secondary" disabled>← Prev</span>
                 @else
-                    <a href="{{ $penerimaan->previousPageUrl() }}">← Prev</a>
+                    <a href="{{ $penerimaan->previousPageUrl() }}" class="btn btn-sm btn-primary">← Prev</a>
                 @endif
 
-                @foreach($penerimaan->getUrlRange(1, $penerimaan->lastPage()) as $page => $url)
-                    @if($page == $penerimaan->currentPage())
-                        <span class="active">{{ $page }}</span>
-                    @else
-                        <a href="{{ $url }}">{{ $page }}</a>
-                    @endif
-                @endforeach
+                @for($i = 1; $i <= $penerimaan->lastPage(); $i++)
+                    <a href="{{ $penerimaan->url($i) }}"
+                        class="btn btn-sm {{ $penerimaan->currentPage() == $i ? 'btn-success' : 'btn-outline-primary' }}">
+                        {{ $i }}
+                    </a>
+                @endfor
 
                 @if($penerimaan->hasMorePages())
-                    <a href="{{ $penerimaan->nextPageUrl() }}">Next →</a>
+                    <a href="{{ $penerimaan->nextPageUrl() }}" class="btn btn-sm btn-primary">Next →</a>
                 @else
-                    <span class="disabled">Next →</span>
+                    <span class="btn btn-sm btn-secondary" disabled>Next →</span>
                 @endif
-            </nav>
+            </div>
         @endif
+        </div>
     </div>
 @endsection

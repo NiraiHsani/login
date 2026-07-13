@@ -1,12 +1,14 @@
-@extends('layouts.app')
+﻿@extends('layouts.app')
 @section('page-title', 'Review Rencana')
 @section('breadcrumb', 'Pimpinan > Review')
 
 @section('content')
-<div class="card">
-    <div class="title">📋 Review: {{ $rencana->no_nota }}</div>
-    <a href="{{ route('rencana.approval-index') }}" class="btn"> ← Kembali</a>
-    <br><br>
+<div class="card card-modern">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>📋 Review: {{ $rencana->no_nota }}</span>
+        <a href="{{ route('rencana.approval-index') }}" class="btn btn-secondary btn-sm">← Kembali</a>
+    </div>
+    <div class="card-body">
 
     {{-- TAMPILKAN STATUS --}}
     <div class="alert 
@@ -41,7 +43,7 @@
 
     <table class="table table-bordered mb-4">
         <thead class="table-light">
-            <tr><th>Bahan</th><th>Supplier</th><th>Qty</th><th>Satuan</th><th>Harga</th><th>Subtotal</th></tr>
+            <tr><th width="28%">Bahan</th><th width="20%">Supplier</th><th width="12%">Qty</th><th width="12%">Satuan</th><th width="14%">Harga</th><th width="14%">Subtotal</th></tr>
         </thead>
         <tbody>
             @foreach($rencana->details as $d)
@@ -85,6 +87,7 @@
             ℹ️ Rencana ini sudah disetujui dan tidak dapat diubah.
         </div>
     @endif
+        </div>
 </div>
 
 <script>

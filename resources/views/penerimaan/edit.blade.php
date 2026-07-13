@@ -30,9 +30,11 @@
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label class="fw-bold fs-6 mb-2">📅 Tanggal Penerimaan</label>
-                            <input type="datetime-local" name="tanggal_penerimaan" class="form-control form-control-lg rounded-3"
-                                value="{{ old('tanggal_penerimaan', \Carbon\Carbon::parse($penerimaan->tanggal_penerimaan)->format('Y-m-d\TH:i')) }}"
-                                required>
+                            <input type="text" class="form-control form-control-lg rounded-3"
+                                value="{{ \Carbon\Carbon::parse($penerimaan->rencana->tanggal_mulai ?? $penerimaan->tanggal_penerimaan)->format('d/m/Y H:i') }} WIB"
+                                readonly style="background:#f8f9fa; font-weight:bold; font-size: 1.1rem;">
+                            <input type="hidden" name="tanggal_penerimaan" value="{{ $penerimaan->rencana->tanggal_mulai ?? $penerimaan->tanggal_penerimaan }}">
+                            <small class="text-muted">Auto dari tanggal rencana</small>
                         </div>
                         <div class="col-md-4">
                             <label class="fw-bold fs-6 mb-2">🧾 Nomor Nota</label>
@@ -44,7 +46,7 @@
 
                         <!-- FOTO NOTA EXISTING & UPLOAD BARU -->
                         <div class="col-md-4">
-                            <label class="fw-bold fs-6 mb-2">📷 Foto Nota</label>
+                            <label class="fw-bold fs-6 mb-2">📷 Foto Nota (Maksimal 10 file)</label>
 
                             @php
                                 $existingFotos = json_decode($penerimaan->foto_nota, true) ?? [];
@@ -53,14 +55,29 @@
                             @if(!empty($existingFotos))
                                 <div class="d-flex gap-2 mb-2 flex-wrap">
                                     @foreach($existingFotos as $foto)
-                                        <img src="{{ asset('storage/' . $foto) }}"
-                                            style="width:50px; height:50px; object-fit:cover; border-radius:6px; border:1px solid #ddd;">
+                                        <div style="position:relative;display:inline-block;">
+                                            <img src="{{ asset('storage/' . $foto) }}"
+                                                style="width:50px; height:50px; object-fit:cover; border-radius:6px; border:1px solid var(--border);">
+                                        </div>
                                     @endforeach
                                 </div>
                             @endif
 
-                            <input type="file" name="foto_nota[]" class="form-control rounded-3" accept="image/*" multiple>
-                            <small class="text-muted" style="font-size:0.75rem;">Tambah foto baru (Max 2MB)</small>
+                            <input type="file"
+                                id="fotoNotaInput"
+                                name="foto_nota[]"
+                                class="form-control rounded-3"
+                                accept=".jpg,.jpeg,.png"
+                                multiple>
+
+                            <div id="fotoNotaList" class="mt-2">
+                                <small class="text-muted">Pilih foto baru (max 10)</small>
+                            </div>
+                            <input type="hidden" id="fotoNotaFiles" value="">
+
+                            <small class="text-muted d-block mt-1" style="font-size:0.75rem;">
+                                ✅ Format: JPG, JPEG, PNG • Max 2MB per file • Maksimal 10 file
+                            </small>
                         </div>
                     </div>
                 </div>
@@ -77,7 +94,7 @@
                     </div>
 
                     <div class="table-responsive">
-                        <table class="table table-bordered align-middle" id="tabel-edit">
+                        <table class="table table-bordered align-middle table-sticky-first" id="tabel-edit">
                             <thead class="table-light">
                                 <tr>
                                     <th width="5%" class="text-center">No</th>
@@ -162,7 +179,7 @@
                                                     onclick="window.open(this.src, '_blank')">
                                             @endif
                                             <input type="file" name="details[{{ $i }}][foto_baik]"
-                                                class="form-control form-control-sm" accept="image/*">
+                                                class="form-control form-control-sm" accept=".jpg,.jpeg,.png">
                                         </td>
 
                                         <!-- FOTO RUSAK -->
@@ -173,7 +190,7 @@
                                                     onclick="window.open(this.src, '_blank')">
                                             @endif
                                             <input type="file" name="details[{{ $i }}][foto_rusak]"
-                                                class="form-control form-control-sm" accept="image/*">
+                                                class="form-control form-control-sm" accept=".jpg,.jpeg,.png">
                                         </td>
 
                                         <!-- FOTO TIMBANGAN -->
@@ -184,7 +201,7 @@
                                                     onclick="window.open(this.src, '_blank')">
                                             @endif
                                             <input type="file" name="details[{{ $i }}][foto_timbangan]"
-                                                class="form-control form-control-sm" accept="image/*">
+                                                class="form-control form-control-sm" accept=".jpg,.jpeg,.png">
                                         </td>
 
                                         <!-- KETERANGAN -->
@@ -343,15 +360,15 @@
                                 <td class="fw-bold subtotal-cell text-success">Rp 0</td>
                                 <td>
                                     <input type="file" name="details[${newIndex}][foto_baik]"
-                                        class="form-control form-control-sm" accept="image/*">
+                                        class="form-control form-control-sm" accept=".jpg,.jpeg,.png">
                                 </td>
                                 <td>
                                     <input type="file" name="details[${newIndex}][foto_rusak]"
-                                        class="form-control form-control-sm" accept="image/*">
+                                        class="form-control form-control-sm" accept=".jpg,.jpeg,.png">
                                 </td>
                                 <td>
                                     <input type="file" name="details[${newIndex}][foto_timbangan]"
-                                        class="form-control form-control-sm" accept="image/*">
+                                        class="form-control form-control-sm" accept=".jpg,.jpeg,.png">
                                 </td>
                                 <td>
                                     <textarea name="details[${newIndex}][keterangan]" 
@@ -414,13 +431,152 @@
                 }
             };
 
-            // === SUBMIT: KONVERSI HARGA KE ANGKA ===
+            // === FOTO NOTA PREVIEW (matching create) ===
+            let selectedFiles = [];
+
+            function updateFotoNotaPreview() {
+                let list = document.getElementById('fotoNotaList');
+                const dt = new DataTransfer();
+                selectedFiles.forEach(file => dt.items.add(file));
+                let input = document.getElementById('fotoNotaInput');
+                if (input) input.files = dt.files;
+
+                if (selectedFiles.length === 0) {
+                    list.innerHTML = '<small class="text-muted">Pilih foto baru (max 10)</small>';
+                    document.getElementById('fotoNotaFiles').value = '';
+                    return;
+                }
+
+                let html = '<div style="display:flex; flex-direction:column; gap:8px;">';
+                selectedFiles.forEach((file, index) => {
+                    html += `
+                        <div style="display:flex; align-items:center; gap:10px; background:#f8fafc; padding:8px; border-radius:6px;">
+                            <span style="flex:1; font-size:0.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                                📄 ${file.name}
+                            </span>
+                            <button type="button" class="btn btn-sm btn-outline-danger"
+                                    onclick="removeFotoNota(${index})" style="padding:2px 8px; font-size:0.75rem;">
+                                ✕
+                            </button>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+                list.innerHTML = html;
+                document.getElementById('fotoNotaFiles').value = selectedFiles.map(f => f.name).join(', ');
+            }
+
+            window.removeFotoNota = function(index) {
+                selectedFiles.splice(index, 1);
+                updateFotoNotaPreview();
+            };
+
+            let fotoInput = document.getElementById('fotoNotaInput');
+            if (fotoInput) {
+                fotoInput.addEventListener('change', function(e) {
+                    let newFiles = Array.from(e.target.files);
+                    let parent = this.closest('.col-md-4');
+                    parent.querySelectorAll('.file-error-msg').forEach(el => el.remove());
+                    this.classList.remove('is-invalid');
+
+                    for (let file of newFiles) {
+                        let errorMsg = validateFile(file);
+                        if (errorMsg) {
+                            showFileError(this, errorMsg);
+                            continue;
+                        }
+                        if (selectedFiles.length >= 10) {
+                            alert('Maksimal 10 foto nota');
+                            break;
+                        }
+                        if (!selectedFiles.find(f => f.name === file.name && f.size === file.size)) {
+                            selectedFiles.push(file);
+                        }
+                    }
+                    updateFotoNotaPreview();
+                });
+            }
+
+            // === VALIDASI FILE & SUBMIT ===
+            function validateFile(file) {
+                const maxSize = 2 * 1024 * 1024;
+                const allowedExts = ['.jpg', '.jpeg', '.png'];
+                if (file.size > maxSize) {
+                    return 'Ukuran file "' + file.name + '" melebihi 2MB';
+                }
+                let ext = '.' + file.name.split('.').pop().toLowerCase();
+                if (!allowedExts.includes(ext)) {
+                    return 'Format file "' + file.name + '" tidak didukung. Gunakan JPG/JPEG/PNG';
+                }
+                return null;
+            }
+
+            function showFileError(inputElement, message) {
+                let existing = inputElement.parentElement.querySelector('.file-error-msg');
+                if (existing) existing.remove();
+                inputElement.classList.add('is-invalid');
+                let errorDiv = document.createElement('div');
+                errorDiv.className = 'invalid-feedback file-error-msg d-block';
+                errorDiv.style.fontSize = '0.8rem';
+                errorDiv.style.marginTop = '4px';
+                errorDiv.textContent = message;
+                inputElement.parentElement.appendChild(errorDiv);
+            }
+
             let form = document.getElementById('form-edit');
             if (form) {
-                form.addEventListener('submit', function () {
+                form.addEventListener('submit', function (e) {
+                    let hasError = false;
+                    let firstErrorField = null;
+
+                    // Reset
+                    document.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+                    document.querySelectorAll('.file-error-msg').forEach(el => el.remove());
+
+                    // Validasi semua file input
+                    document.querySelectorAll('input[type="file"]').forEach(input => {
+                        if (input.files && input.files.length > 0) {
+                            for (let file of input.files) {
+                                let errorMsg = validateFile(file);
+                                if (errorMsg) {
+                                    showFileError(input, errorMsg);
+                                    hasError = true;
+                                    if (!firstErrorField) firstErrorField = input;
+                                }
+                            }
+                        }
+                    });
+
+                    // Konversi harga ke angka
                     document.querySelectorAll('.harga-input').forEach(input => {
                         let raw = input.dataset.raw || input.value.replace(/\D/g, '');
                         input.value = parseInt(raw, 10) || 0;
+                    });
+
+                    if (hasError) {
+                        e.preventDefault();
+                        if (firstErrorField) {
+                            firstErrorField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            firstErrorField.focus();
+                        }
+                    }
+                });
+
+                // Validasi file langsung saat dipilih
+                form.querySelectorAll('input[type="file"]').forEach(input => {
+                    input.addEventListener('change', function () {
+                        let parent = this.parentElement;
+                        parent.querySelectorAll('.file-error-msg').forEach(el => el.remove());
+                        this.classList.remove('is-invalid');
+                        if (this.files && this.files.length > 0) {
+                            for (let file of this.files) {
+                                let errorMsg = validateFile(file);
+                                if (errorMsg) {
+                                    showFileError(this, errorMsg);
+                                    this.value = '';
+                                }
+                            }
+                        }
                     });
                 });
             }
