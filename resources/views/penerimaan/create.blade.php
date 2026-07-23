@@ -1,6 +1,21 @@
 @extends('layouts.app')
 
 @section('content')
+<style>
+    #tabel-penerimaan td input[type="number"],
+    #tabel-penerimaan td input[type="text"] {
+        min-width: 100px;
+        font-size: 1.1rem !important;
+        padding: 0.4rem 0.6rem;
+    }
+    #tabel-penerimaan td select {
+        min-width: 100px;
+    }
+    #tabel-penerimaan td input[type="file"] {
+        min-width: 110px;
+        font-size: 0.85rem !important;
+    }
+</style>
 <div class="container-fluid py-4">
     <h3 class="fw-bold mb-4 text-center">📦 TABEL PENERIMAAN BARANG</h3>
 
@@ -77,20 +92,20 @@
                     <table class="table table-bordered align-middle table-sticky-first" id="tabel-penerimaan">
                         <thead class="table-light">
                             <tr>
-                                <th width="5%" class="text-center">No</th>
-                                <th width="18%">Nama Bahan</th>
-                                <th width="12%">Supplier</th>
-                                <th width="8%">Rencana</th>
-                                <th width="6%">Satuan</th>
-                                <th width="8%">Jml Datang</th>
-                                <th width="8%">Jml Baik</th>
-                                <th width="7%">Jml Rusak</th>
-                                <th width="10%">Harga Satuan</th>
-                                <th width="8%">Foto Baik</th>
-                                <th width="8%">Foto Rusak</th>
-                                <th width="8%">Foto Timbangan</th>
-                                <th width="8%">Keterangan</th>
-                                <th width="5%">Aksi</th>
+                                <th class="text-center" style="min-width:50px;">No</th>
+                                <th style="min-width:180px;">Nama Bahan</th>
+                                <th style="min-width:120px;">Supplier</th>
+                                <th class="text-center" style="min-width:80px;">Rencana</th>
+                                <th class="text-center" style="min-width:70px;">Satuan</th>
+                                <th style="min-width:110px;">Jml Datang</th>
+                                <th style="min-width:110px;">Jml Baik</th>
+                                <th style="min-width:110px;">Jml Rusak</th>
+                                <th style="min-width:140px;">Harga Satuan</th>
+                                <th style="min-width:100px;">Foto Baik</th>
+                                <th style="min-width:100px;">Foto Rusak</th>
+                                <th style="min-width:100px;">Foto Timbangan</th>
+                                <th style="min-width:120px;">Keterangan</th>
+                                <th class="text-center" style="min-width:70px;">Aksi</th>
                             </tr>
                         </thead>
                         <tbody>

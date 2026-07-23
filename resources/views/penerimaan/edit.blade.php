@@ -1,6 +1,18 @@
 @extends('layouts.app')
 
 @section('content')
+<style>
+    #tabel-edit td input[type="number"],
+    #tabel-edit td input[type="text"] {
+        min-width: 100px;
+        font-size: 1.1rem !important;
+        padding: 0.4rem 0.6rem;
+    }
+    #tabel-edit td input[type="file"] {
+        min-width: 110px;
+        font-size: 0.85rem !important;
+    }
+</style>
     <div class="container-fluid py-4">
         <h3 class="fw-bold mb-4 text-center">✏️ Edit Penerimaan</h3>
 
@@ -96,21 +108,21 @@
                     <div class="table-responsive">
                         <table class="table table-bordered align-middle table-sticky-first" id="tabel-edit">
                             <thead class="table-light">
-                                <tr>
-                                    <th width="5%" class="text-center">No</th>
-                                    <th width="20%">Bahan</th>
-                                    <th width="15%">Supplier</th>
-                                    <th width="10%">Datang</th>
-                                    <th width="10%">Baik</th>
-                                    <th width="10%">Rusak</th>
-                                    <th width="15%">Harga/Satuan</th>
-                                    <th width="10%">Subtotal</th>
-                                    <th width="8%">Foto Baik</th>
-                                    <th width="8%">Foto Rusak</th>
-                                    <th width="8%">Foto Timbangan</th>
-                                    <th width="10%">Keterangan</th>
-                                    <th width="5%">Aksi</th>
-                                </tr>
+                                    <tr>
+                                        <th class="text-center" style="min-width:50px;">No</th>
+                                        <th style="min-width:180px;">Bahan</th>
+                                        <th style="min-width:120px;">Supplier</th>
+                                        <th style="min-width:110px;">Datang</th>
+                                        <th style="min-width:110px;">Baik</th>
+                                        <th style="min-width:110px;">Rusak</th>
+                                        <th style="min-width:140px;">Harga/Satuan</th>
+                                        <th style="min-width:120px;">Subtotal</th>
+                                        <th style="min-width:100px;">Foto Baik</th>
+                                        <th style="min-width:100px;">Foto Rusak</th>
+                                        <th style="min-width:100px;">Foto Timbangan</th>
+                                        <th style="min-width:120px;">Keterangan</th>
+                                        <th class="text-center" style="min-width:70px;">Aksi</th>
+                                    </tr>
                             </thead>
                             <tbody id="tabel-body">
                                 @foreach($penerimaan->details as $i => $d)

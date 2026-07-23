@@ -81,21 +81,21 @@
             <div class="table-responsive">
                 <table class="table table-modern">
                     <thead>
-                        <tr>
-                            <th width="4%">No</th>
-                            <th width="16%">Bahan</th>
-                            <th width="12%">Supplier</th>
-                            <th width="6%">Satuan</th>
-                            <th width="6%">Datang</th>
-                            <th width="6%">Baik</th>
-                            <th width="6%">Rusak</th>
-                            <th width="10%">Harga Satuan</th>
-                            <th width="10%">Subtotal</th>
-                            <th width="8%">Foto Baik</th>
-                            <th width="8%">Foto Rusak</th>
-                            <th width="8%">Foto Timbangan</th>
-                            <th width="10%">Keterangan</th>
-                        </tr>
+                            <tr>
+                                <th class="text-center" style="min-width:50px;">No</th>
+                                <th style="min-width:180px;">Bahan</th>
+                                <th style="min-width:120px;">Supplier</th>
+                                <th class="text-center" style="min-width:70px;">Satuan</th>
+                                <th class="text-center" style="min-width:90px;">Datang</th>
+                                <th class="text-center" style="min-width:90px;">Baik</th>
+                                <th class="text-center" style="min-width:90px;">Rusak</th>
+                                <th style="min-width:130px;">Harga Satuan</th>
+                                <th style="min-width:130px;">Subtotal</th>
+                                <th style="min-width:100px;">Foto Baik</th>
+                                <th style="min-width:100px;">Foto Rusak</th>
+                                <th style="min-width:100px;">Foto Timbangan</th>
+                                <th style="min-width:120px;">Keterangan</th>
+                            </tr>
                     </thead>
                     <tbody>
                         @foreach($penerimaan->details as $d)
