@@ -119,28 +119,28 @@
                     <div class="col-6">
                         <div style="background:var(--color-navy-50);border-radius:10px;padding:0.85rem;text-align:center;">
                             <div style="font-size:0.7rem;color:var(--color-text-secondary);text-transform:uppercase;font-weight:600;">Penerimaan</div>
-                            <div style="font-size:1.35rem;font-weight:700;color:var(--color-navy-800);margin-top:2px;">{{ \App\Models\Penerimaan::whereDate('created_at', today())->count() }}</div>
+                            <div style="font-size:1.35rem;font-weight:700;color:var(--color-navy-800);margin-top:2px;">{{ $penerimaanHariIni ?? 0 }}</div>
                             <div style="font-size:0.65rem;color:var(--color-text-secondary);">hari ini</div>
                         </div>
                     </div>
                     <div class="col-6">
                         <div style="background:var(--pink-50);border-radius:10px;padding:0.85rem;text-align:center;">
                             <div style="font-size:0.7rem;color:var(--color-text-secondary);text-transform:uppercase;font-weight:600;">Penggunaan</div>
-                            <div style="font-size:1.35rem;font-weight:700;color:var(--color-navy-800);margin-top:2px;">{{ \App\Models\Penggunaan::whereDate('created_at', today())->count() }}</div>
+                            <div style="font-size:1.35rem;font-weight:700;color:var(--color-navy-800);margin-top:2px;">{{ $penggunaanHariIni ?? 0 }}</div>
                             <div style="font-size:0.65rem;color:var(--color-text-secondary);">hari ini</div>
                         </div>
                     </div>
                     <div class="col-6">
                         <div style="background:#e6f7e6;border-radius:10px;padding:0.85rem;text-align:center;">
                             <div style="font-size:0.7rem;color:var(--color-text-secondary);text-transform:uppercase;font-weight:600;">Aktif</div>
-                            <div style="font-size:1.35rem;font-weight:700;color:#2b8442;margin-top:2px;">{{ \App\Models\Penggunaan::where('status', 'proses')->count() }}</div>
+                            <div style="font-size:1.35rem;font-weight:700;color:#2b8442;margin-top:2px;">{{ $penggunaanAktif ?? 0 }}</div>
                             <div style="font-size:0.65rem;color:var(--color-text-secondary);">penggunaan berjalan</div>
                         </div>
                     </div>
                     <div class="col-6">
                         <div style="background:#fef3e2;border-radius:10px;padding:0.85rem;text-align:center;">
                             <div style="font-size:0.7rem;color:var(--color-text-secondary);text-transform:uppercase;font-weight:600;">Total Rencana</div>
-                            <div style="font-size:1.35rem;font-weight:700;color:#e67e22;margin-top:2px;">{{ \App\Models\Rencana::count() }}</div>
+                            <div style="font-size:1.35rem;font-weight:700;color:#e67e22;margin-top:2px;">{{ $totalRencana ?? 0 }}</div>
                             <div style="font-size:0.65rem;color:var(--color-text-secondary);">semua status</div>
                         </div>
                     </div>

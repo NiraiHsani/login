@@ -14,6 +14,17 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class LaporanJejakController extends Controller
 {
+    private $userCache = [];
+
+    private function getUserNama($userId)
+    {
+        if (!$userId) return null;
+        if (!isset($this->userCache[$userId])) {
+            $this->userCache[$userId] = User::find($userId)?->nama;
+        }
+        return $this->userCache[$userId];
+    }
+
     /**
      * Halaman utama - List semua bahan dengan search & pagination
      */
@@ -142,7 +153,7 @@ class LaporanJejakController extends Controller
             'retur' => $p->jumlah_rusak, // ✅ RETUR DI PENERIMAAN
             'jumlah' => $p->jumlah_baik,
             'satuan' => $p->bahan?->satuan?->nama_satuan ?? 'pcs',
-            'user' => User::find($p->penerimaan?->user_id)?->nama ?? 'Logistik',
+            'user' => $this->getUserNama($p->penerimaan?->user_id) ?? 'Logistik',
             'supplier' => $p->supplier?->nama_supplier ?? '-',
             'keterangan' => "Supplier: " . ($p->supplier?->nama_supplier ?? '-') .
                 " | Nota: " . ($p->penerimaan?->nomor_nota ?? '-') .
@@ -153,8 +164,9 @@ class LaporanJejakController extends Controller
 
         $movements = $movements->concat($penerimaan);
 
-        // 3. Penggunaan (Racik, Kitchen, Pemorsian)
+        // 3. Penggunaan (HANYA input baru, bukan clone/turunan)
         $penggunaanQuery = PenggunaanDetail::where('master_bahan_id', $bahanId)
+            ->where('is_inherited', 0)
             ->with('penggunaan', 'bahan.satuan');
         if ($tanggalDari) {
             $penggunaanQuery->whereHas('penggunaan', function ($q) use ($tanggalDari) {
@@ -176,7 +188,7 @@ class LaporanJejakController extends Controller
             'retur' => $p->jumlah_retur ?? 0, // ✅ RETUR DI PENGGUNAAN
             'jumlah' => $p->jumlah_digunakan,
             'satuan' => $p->bahan?->satuan?->nama_satuan ?? 'pcs',
-            'user' => User::find($p->penggunaan?->user_id)?->nama ?? 'Dapur',
+            'user' => $this->getUserNama($p->penggunaan?->user_id) ?? 'Dapur',
             'supplier' => '-',
             'keterangan' => "Porsi: " . ($p->penggunaan?->jumlah_porsi ?? '-') .
                 " | Dipakai: {$p->jumlah_digunakan}kg | Retur: {$p->jumlah_retur}kg | " .
@@ -190,7 +202,7 @@ class LaporanJejakController extends Controller
         // Hitung saldo berjalan
         $saldo = 0;
         $movements = $movements->sortBy('tanggal')->map(function ($m) use (&$saldo) {
-            $saldo += ($m['datang'] - $m['dipakai']);
+            $saldo += ($m['datang'] - $m['dipakai'] + $m['retur']);
             $m['saldo'] = $saldo;
             return $m;
         })->values();
@@ -203,18 +215,19 @@ class LaporanJejakController extends Controller
     private function generateSummary($movements, $bahan)
     {
         $rencana = $movements->where('jenis', '📝 Rencana')->first();
-        $penerimaan = $movements->where('jenis', '📦 Penerimaan')->first();
+        $semuaPenerimaan = $movements->where('jenis', '📦 Penerimaan');
+        $totalDiterima = $semuaPenerimaan->sum('jumlah');
         $penggunaan = $movements->where('status', 'used');
 
         // ✅ Pastikan nilai default 0 jika null
         $totalDipakai = $penggunaan->sum('jumlah') ?? 0;
         $totalRetur = $penggunaan->sum('retur') ?? 0;
-        $sisaAkhir = ($penerimaan['jumlah'] ?? 0) - $totalDipakai + $totalRetur;
+        $sisaAkhir = $totalDiterima - $totalDipakai + $totalRetur;
 
         // Hitung variansi
         $variansi = 0;
-        if ($rencana && $penerimaan) {
-            $variansi = ($penerimaan['jumlah'] ?? 0) - ($rencana['jumlah'] ?? 0);
+        if ($rencana && $totalDiterima > 0) {
+            $variansi = $totalDiterima - ($rencana['jumlah'] ?? 0);
         }
 
         // Tentukan status
@@ -235,7 +248,7 @@ class LaporanJejakController extends Controller
 
         return [
             'rencana' => $rencana['jumlah'] ?? 0,
-            'diterima' => $penerimaan['jumlah'] ?? 0,
+            'diterima' => $totalDiterima,
             'dipakai' => $totalDipakai,
             'sisa' => max(0, $sisaAkhir),
             'variansi' => $variansi,

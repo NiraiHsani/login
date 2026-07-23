@@ -193,9 +193,6 @@
                     <a href="{{ route('penggunaan.index') }}" class="btn btn-secondary rounded-3">
                         ← Kembali ke Daftar
                     </a>
-                    <button class="btn btn-outline-success rounded-3" onclick="window.print()">
-                        🖨️ Cetak Laporan
-                    </button>
                 </div>
             </div>
         </div>

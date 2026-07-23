@@ -93,11 +93,13 @@ class MasterBahan extends Model
     // Tambahkan method ini di class MasterBahan
     public function getStokTersediaAttribute()
     {
-        $view = DB::table('view_stok_lengkap')
-            ->where('master_bahan_id', $this->master_bahan_id)
-            ->first();
-        
-        return $view ? (float) $view->stok_akhir : 0;
+        $cacheKey = 'stok_' . $this->master_bahan_id;
+        return \Illuminate\Support\Facades\Cache::remember($cacheKey, 300, function () {
+            $view = DB::table('view_stok_lengkap')
+                ->where('master_bahan_id', $this->master_bahan_id)
+                ->first();
+            return $view ? (float) $view->stok_akhir : 0;
+        });
     }
 
 }

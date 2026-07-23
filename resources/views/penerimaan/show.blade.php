@@ -78,8 +78,8 @@
                 @endif
             </div>
             <div class="card-body">
-            <div class="table-responsive-modern">
-                <table class="table-modern">
+            <div class="table-responsive">
+                <table class="table table-modern">
                     <thead>
                         <tr>
                             <th width="4%">No</th>

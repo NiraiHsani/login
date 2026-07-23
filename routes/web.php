@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Cache;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\RencanaController;
 use App\Http\Controllers\PenerimaanController;
@@ -36,8 +37,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', function () {
         $role = session('role');
 
-        // Shared data
-        $stokMenipis = DB::table('master_bahan')
+        // Shared data (cached 5 min)
+        $stokMenipis = Cache::remember("dashboard_stok_menipis_" . today()->format('Y-m-d'), 300, function () {
+            return DB::table('master_bahan')
             ->join('view_stok_lengkap', 'master_bahan.master_bahan_id', '=', 'view_stok_lengkap.master_bahan_id')
             ->join('satuan', 'master_bahan.satuan_id', '=', 'satuan.satuan_id')
             ->leftJoin(DB::raw('(SELECT master_bahan_id, SUM(jumlah_baik) as total_masuk FROM penerimaan_detail GROUP BY master_bahan_id) as pm'), 'pm.master_bahan_id', '=', 'master_bahan.master_bahan_id')
@@ -47,12 +49,15 @@ Route::middleware(['auth'])->group(function () {
             ->where('view_stok_lengkap.stok_akhir', '<', DB::raw('COALESCE(pm.total_masuk, 0) * 0.10'))
             ->select('master_bahan.nama_bahan', 'view_stok_lengkap.stok_akhir', 'satuan.nama_satuan', DB::raw('COALESCE(pm.total_masuk, 0) as total_masuk'))
             ->limit(5)->get();
+        });
 
-        $penggunaanPerHari = Penggunaan::select(DB::raw('DATE(created_at) as tanggal'), DB::raw('COUNT(*) as total'))
+        $penggunaanPerHari = Cache::remember("dashboard_penggunaan_chart_" . today()->format('Y-m-d'), 300, function () {
+            return Penggunaan::select(DB::raw('DATE(created_at) as tanggal'), DB::raw('COUNT(*) as total'))
             ->where('created_at', '>=', now()->subDays(7))
             ->groupBy(DB::raw('DATE(created_at)'))
             ->orderBy('tanggal')
             ->get();
+        });
 
         $chartLabels = collect(range(6, 0))->map(fn($i) => now()->subDays($i)->format('D'))->toArray();
         $chartData = collect(range(6, 0))->map(function($i) use ($penggunaanPerHari) {
@@ -61,52 +66,61 @@ Route::middleware(['auth'])->group(function () {
         })->toArray();
 
         if ($role === 'pimpinan') {
-            $rencanaMenunggu = Rencana::where('status', 'menunggu')->count();
-            $penggunaanHariIni = Penggunaan::whereDate('created_at', today())->count();
-            $rencanaReview = Rencana::where('status', 'menunggu')->with('user')->orderBy('created_at', 'desc')->limit(5)->get();
+            $dashboardData = Cache::remember("dashboard_pimpinan_" . today()->format('Y-m-d'), 300, function () {
+                $rencanaMenunggu = Rencana::where('status', 'menunggu')->count();
+                $penggunaanHariIni = Penggunaan::whereDate('created_at', today())->count();
+                $rencanaReview = Rencana::where('status', 'menunggu')->with('user')->orderBy('created_at', 'desc')->limit(5)->get();
+                $penerimaanHariIni = Penerimaan::whereDate('created_at', today())->count();
+                $penggunaanAktif = Penggunaan::where('status', 'proses')->count();
+                $totalRencana = Rencana::count();
+                return compact('rencanaMenunggu', 'penggunaanHariIni', 'rencanaReview', 'penerimaanHariIni', 'penggunaanAktif', 'totalRencana');
+            });
             
-            return view('dashboard', compact(
-                'role', 'stokMenipis', 'chartLabels', 'chartData',
-                'rencanaMenunggu', 'penggunaanHariIni', 'rencanaReview'
+            return view('dashboard', array_merge(
+                compact('role', 'stokMenipis', 'chartLabels', 'chartData'),
+                $dashboardData
             ));
         }
 
         if ($role === 'logistik') {
-            $rencanaDireview = Rencana::where('status', 'disetujui')->whereDate('approved_at', today())->count();
-            $penerimaanHariIni = Penerimaan::whereDate('created_at', today())->count();
-            $penggunaanHariIni = Penggunaan::whereDate('created_at', today())->count();
-            $penggunaanAktif = Penggunaan::where('status', 'proses')->count();
-            $penggunaanSelesai = Penggunaan::where('status', 'selesai')->whereDate('completed_at', today())->with('user')->limit(5)->get();
-            $rencanaSiap = Rencana::where('status', 'disetujui')->orderBy('approved_at', 'desc')->limit(5)->get();
+            $dashboardData = Cache::remember("dashboard_logistik_" . today()->format('Y-m-d'), 300, function () {
+                $rencanaDireview = Rencana::where('status', 'disetujui')->whereDate('approved_at', today())->count();
+                $penerimaanHariIni = Penerimaan::whereDate('created_at', today())->count();
+                $penggunaanHariIni = Penggunaan::whereDate('created_at', today())->count();
+                $penggunaanAktif = Penggunaan::where('status', 'proses')->count();
+                $penggunaanSelesai = Penggunaan::where('status', 'selesai')->whereDate('completed_at', today())->with('user')->limit(5)->get();
+                $rencanaSiap = Rencana::where('status', 'disetujui')->orderBy('approved_at', 'desc')->limit(5)->get();
+                $penggunaanPerJenis = Penggunaan::select('jenis_penggunaan', DB::raw('COUNT(*) as total'))
+                    ->groupBy('jenis_penggunaan')->get();
+                $jenisLabels = $penggunaanPerJenis->pluck('jenis_penggunaan')->map(fn($v) => ucfirst($v))->toArray();
+                $jenisData = $penggunaanPerJenis->pluck('total')->toArray();
+                return compact('rencanaDireview', 'penerimaanHariIni', 'penggunaanHariIni', 'penggunaanAktif', 'penggunaanSelesai', 'rencanaSiap', 'jenisLabels', 'jenisData');
+            });
             
-            $penggunaanPerJenis = Penggunaan::select('jenis_penggunaan', DB::raw('COUNT(*) as total'))
-                ->groupBy('jenis_penggunaan')->get();
-            $jenisLabels = $penggunaanPerJenis->pluck('jenis_penggunaan')->map(fn($v) => ucfirst($v))->toArray();
-            $jenisData = $penggunaanPerJenis->pluck('total')->toArray();
-
-            return view('dashboard', compact(
-                'role', 'stokMenipis', 'chartLabels', 'chartData',
-                'rencanaDireview', 'penerimaanHariIni', 'penggunaanHariIni', 'penggunaanAktif',
-                'penggunaanSelesai', 'rencanaSiap', 'jenisLabels', 'jenisData'
+            return view('dashboard', array_merge(
+                compact('role', 'stokMenipis', 'chartLabels', 'chartData'),
+                $dashboardData
             ));
         }
 
         if ($role === 'akuntansi') {
-            $rencanaDireview = Rencana::where('status', 'disetujui')->count();
-            $penggunaanSelesai = Penggunaan::where('status', 'selesai')->count();
-            $totalPengeluaran = PenerimaanDetail::whereHas('penerimaan', fn($q) => $q->where('status', 'selesai'))
-                ->select(DB::raw('COALESCE(SUM(jumlah_baik * harga_satuan), 0) as total'))->first()->total;
-            $rencanaPerStatus = Rencana::select('status', DB::raw('COUNT(*) as total'))
-                ->groupBy('status')->get();
-            $statusLabels = $rencanaPerStatus->pluck('status')->map(fn($v) => ucfirst($v))->toArray();
-            $statusData = $rencanaPerStatus->pluck('total')->toArray();
-            $rencanaTerbaru = Rencana::with('user')->orderBy('created_at', 'desc')->limit(5)->get();
-            $penggunaanTerbaru = Penggunaan::where('status', 'selesai')->with('user')->orderBy('completed_at', 'desc')->limit(5)->get();
-
-            return view('dashboard', compact(
-                'role', 'stokMenipis', 'chartLabels', 'chartData',
-                'rencanaDireview', 'penggunaanSelesai', 'totalPengeluaran',
-                'statusLabels', 'statusData', 'rencanaTerbaru', 'penggunaanTerbaru'
+            $dashboardData = Cache::remember("dashboard_akuntansi_" . today()->format('Y-m-d'), 300, function () {
+                $rencanaDireview = Rencana::where('status', 'disetujui')->count();
+                $penggunaanSelesai = Penggunaan::where('status', 'selesai')->count();
+                $totalPengeluaran = PenerimaanDetail::whereHas('penerimaan', fn($q) => $q->where('status', 'selesai'))
+                    ->select(DB::raw('COALESCE(SUM(jumlah_baik * harga_satuan), 0) as total'))->first()->total;
+                $rencanaPerStatus = Rencana::select('status', DB::raw('COUNT(*) as total'))
+                    ->groupBy('status')->get();
+                $statusLabels = $rencanaPerStatus->pluck('status')->map(fn($v) => ucfirst($v))->toArray();
+                $statusData = $rencanaPerStatus->pluck('total')->toArray();
+                $rencanaTerbaru = Rencana::with('user')->orderBy('created_at', 'desc')->limit(5)->get();
+                $penggunaanTerbaru = Penggunaan::where('status', 'selesai')->with('user')->orderBy('completed_at', 'desc')->limit(5)->get();
+                return compact('rencanaDireview', 'penggunaanSelesai', 'totalPengeluaran', 'statusLabels', 'statusData', 'rencanaTerbaru', 'penggunaanTerbaru');
+            });
+            
+            return view('dashboard', array_merge(
+                compact('role', 'stokMenipis', 'chartLabels', 'chartData'),
+                $dashboardData
             ));
         }
 
@@ -159,7 +173,7 @@ Route::middleware(['auth'])->group(function () {
 Route::get('/penerimaan/{id}/struk', [PenerimaanController::class, 'struk'])->name('penerimaan.struk');
 Route::get('/penerimaan/{id}/export-laporan', [PenerimaanController::class, 'exportLaporan'])->name('penerimaan.export-laporan');
 Route::post('/penerimaan/store', [PenerimaanController::class, 'store'])->name('penerimaan.store');
-Route::resource('penerimaan', PenerimaanController::class)->except(['create', 'store']);
+Route::resource('penerimaan', PenerimaanController::class)->except(['create', 'store', 'edit', 'update']);
 
     // =======================
     // PENGGUNAAN

@@ -22,8 +22,8 @@
             </div>
         </form>
 
-        <div style="overflow-x:auto;">
-            <table class="table-modern">
+        <div class="table-responsive">
+            <table class="table table-modern">
                 <thead>
                     <tr>
                         <th>No</th>

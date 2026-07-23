@@ -241,9 +241,12 @@
 
     <style>
         .table-modern th {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+            background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%) !important;
             color: white !important;
             font-weight: 600;
+        }
+        .table-modern tbody td {
+            color: var(--text);
         }
     </style>
 @endsection
